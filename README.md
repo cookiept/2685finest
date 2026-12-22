@@ -24,9 +24,10 @@ Landing page for **2685 Finest Barbearia** (Sacavém, Loures). Static HTML/CSS/J
 │       │                      # frog-head, sticker-sacavem, favicon-48, apple-touch-icon
 │       ├── posters/           # Novidades posters
 │       ├── plants/            # ivy-basket, ivy-arch, vine, pothos-large, pothos-small (cut-out photos)
-│       ├── team/              # simoes.webp, ricardo.webp
+│       ├── services/          # maquina.webp, the clipper over the price list
+│       ├── team/              # simoes.webp, ricardo.webp (photos), bancada-*.webp (the three stations)
 │       └── gallery/           # interior, exterior, corte-01, corte-02
-├── design/posters/            # Source of the Novidades posters
+├── design/posters/            # Source of the Novidades posters, barber stations and clipper
 └── docs/
     └── design-system.md       # Colours, type, components, mascot rules
 ```
@@ -81,7 +82,7 @@ If it is left empty, the form points people to Booksy and the floating button sc
 
 ## Cache
 
-CSS and JS links in `index.html` end in `?v=33`. After changing a CSS or JS file, bump that number so visitors' browsers load the new version instead of a cached one.
+CSS and JS links in `index.html` end in `?v=34`. After changing a CSS or JS file, bump that number so visitors' browsers load the new version instead of a cached one.
 
 ## Deploy
 

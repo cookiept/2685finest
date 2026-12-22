@@ -54,8 +54,8 @@ window.SITE_NEWS = [
     cta: { label: "Falar connosco", href: "#contacto" }
   },
   {
-    poster: "assets/images/posters/bumerangue.webp",
-    alt: "Um pente em forma de bumerangue a voltar para trás. No pente lê-se Quem volta, ganha",
+    poster: "assets/images/posters/taca.webp",
+    alt: "Uma taça de campeão cheia de espuma de barbear, com o pincel lá dentro. Na base lê-se Quem volta, ganha",
     title: "Quem volta, ganha",
     text: "Temos programa de fidelização. Pergunta na tua próxima visita como funciona.",
     cta: { label: "Ver horário", href: "#contacto" }

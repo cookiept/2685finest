@@ -71,3 +71,15 @@ def camera(loc,to,lens=50,dof=None,f=4):
     if dof: c.dof.use_dof=True; c.dof.focus_distance=dof; c.dof.aperture_fstop=f
     return o
 def render(): bpy.ops.render.render(write_still=True)
+def lathe(name,prof,m,n=96,loc=(0,0,0),rot=(0,0,0),bev=.012,closed=False):
+    v=[(r*math.cos(i/n*2*math.pi),r*math.sin(i/n*2*math.pi),z) for r,z in prof for i in range(n)]
+    f=[(a*n+i,a*n+(i+1)%n,(a+1)*n+(i+1)%n,(a+1)*n+i) for a in range(len(prof)-1) for i in range(n)]+[tuple(range(n))[::-1],tuple(range((len(prof)-1)*n,len(prof)*n))]
+    d=bpy.data.meshes.new(name); d.from_pydata(v,[],f); d.update(); d.materials.append(m); o=link(bpy.data.objects.new(name,d)); o.location=loc; o.rotation_euler=rot
+    return bevel(o,bev,3)
+def picture(path,rough=.5,emit=0,alpha=False):
+    m=mat('pic',rough=rough); t=m.node_tree; i=t.nodes.new('ShaderNodeTexImage'); i.image=bpy.data.images.load(path,check_existing=True); t.links.new(i.outputs[0],bsdf(m).inputs['Base Color'])
+    if alpha: t.links.new(i.outputs[1],bsdf(m).inputs['Alpha'])
+    if emit: t.links.new(i.outputs[0],bsdf(m).inputs['Emission Color']); bsdf(m).inputs['Emission Strength'].default_value=emit
+    return m
+def quad(v,m,uv=((0,0),(1,0),(1,1),(0,1))):
+    o=mesh('q',v,[(0,1,2,3)],m); u=o.data.uv_layers.new(); [setattr(u.data[i],'uv',uv[i]) for i in range(4)]; return o

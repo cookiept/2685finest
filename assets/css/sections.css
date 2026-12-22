@@ -92,62 +92,70 @@
   .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* ---------- Serviços: a barbershop receipt ----------
-   The price list printed on a till receipt, as wide as the page:
-   monospace, dashed rules, a torn zigzag bottom and a barcode. */
-.receipt-wrap { filter: drop-shadow(0 18px 28px rgba(21, 30, 27, .14)) drop-shadow(0 2px 3px rgba(21, 30, 27, .08)); transform: rotate(-.35deg); }
-.receipt {
-  --tooth: 14px; --rule: 1.5px dashed #b9bdb4;
-  position: relative; padding: clamp(1.75rem, 4vw, 2.75rem) clamp(1.25rem, 5vw, 3.5rem) calc(2.5rem + var(--tooth) / 2);
-  background: #fdfdfa; color: var(--ink); font-size: clamp(1rem, 1.3vw, 1.125rem); line-height: 1.45;
-  /* torn zigzag bottom edge, plus a few small rips cut out of the sides and top */
-  -webkit-mask:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 34'%3E%3Cpath d='M0 0l5 3-1 3 5 3-1 3 6 3-3 2 5 2-6 3-3 4-3 3-4 5z'/%3E%3C/svg%3E") left 0 top 9rem / 30px 64px no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 26'%3E%3Cpath d='M14 0l-4 2 1 3-5 2 1 3-6 3 4 2-3 3 4 2-2 3 4 2 6 1z'/%3E%3C/svg%3E") right 0 top 24rem / 26px 48px no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 14'%3E%3Cpath d='M0 0l4 3 5 1 2 4 1 2 2 4 1-5 4-3 2-2 5-4z'/%3E%3C/svg%3E") left 68% top 0 / 46px 25px no-repeat,
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--tooth) 100%;
-  -webkit-mask-composite: xor, xor, xor, source-over;
-  mask:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 34'%3E%3Cpath d='M0 0l5 3-1 3 5 3-1 3 6 3-3 2 5 2-6 3-3 4-3 3-4 5z'/%3E%3C/svg%3E") left 0 top 9rem / 30px 64px no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 26'%3E%3Cpath d='M14 0l-4 2 1 3-5 2 1 3-6 3 4 2-3 3 4 2-2 3 4 2 6 1z'/%3E%3C/svg%3E") right 0 top 24rem / 26px 48px no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 14'%3E%3Cpath d='M0 0l4 3 5 1 2 4 1 2 2 4 1-5 4-3 2-2 5-4z'/%3E%3C/svg%3E") left 68% top 0 / 46px 25px no-repeat,
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--tooth) 100%;
-  mask-composite: exclude, exclude, exclude, add;
-}
-/* Crumpled and flattened again: a shaded crease texture laid over the whole slip (ink included),
-   plus uneven light so one corner sits a little higher than the rest */
-.receipt::before, .receipt::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.receipt::before { background: url("../images/textures/paper-crumple.webp") 0 0 / 900px; mix-blend-mode: multiply; opacity: .1; }
-.receipt::after {
-  background:
-    radial-gradient(120% 80% at 15% 0%, rgba(255, 255, 255, .5), transparent 55%),
-    linear-gradient(100deg, rgba(60, 55, 40, .05), transparent 30%, transparent 70%, rgba(60, 55, 40, .07));
-  mix-blend-mode: soft-light;
-}
-/* Till-printer type only on the receipt's small print; the prices use the body font so they read easily */
-.receipt__head, .receipt__meta, .receipt__cols, .menu__group-title, .receipt__end p { font-family: var(--font-mono); }
-.receipt__head { display: grid; justify-items: center; gap: .1rem; text-align: center; text-transform: uppercase; font-size: .85rem; letter-spacing: .04em; }
-.receipt__head img { width: 7rem; height: auto; margin-bottom: .6rem; }
-.receipt__meta, .receipt__cols { display: flex; justify-content: space-between; gap: 1rem; text-transform: uppercase; }
-.receipt__meta { justify-content: center; margin-top: 1.25rem; padding-block: .7rem; border-block: var(--rule); font-size: .82rem; text-align: center; }
-.receipt__cols { display: grid; grid-template-columns: minmax(0, 1fr) 6rem 6rem; padding-top: 1rem; font-size: .78rem; font-weight: 700; color: var(--graphite); }
-.receipt__cols span:not(:first-child) { text-align: right; }
+/* ---------- Serviços: the price list comes out of a clipper ----------
+   The clipper is a render cropped by the top edge of the section, with the heading on its body.
+   The paper under it is live HTML. Everything is sized in cqw, so paper and teeth stay aligned:
+   the blade has 34 teeth, 2.588cqw apart, and the end of the paper is cut with the same teeth. */
+.services { padding-top: 0; scroll-margin-top: -.5rem; }
+.till { container-type: inline-size; max-width: 56rem; margin-inline: auto; }
+.till__clipper { position: relative; z-index: 2; height: 41cqw; overflow: hidden; padding-inline: 9cqw; pointer-events: none; }
+.till__clipper img { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; }
+.till__title { position: relative; display: grid; justify-items: center; align-content: center; gap: .6rem; height: 25.5cqw; text-align: center; color: var(--paper); pointer-events: auto; }
+.till__title .eyebrow { color: rgba(255, 255, 255, .82); }
+.till__title .h2 { font-size: clamp(1.6rem, 7cqw, 3.75rem); }
 
-.price-list li { display: grid; grid-template-columns: minmax(0, 1fr) 6rem 6rem; align-items: baseline; gap: .75rem; padding: .7rem 0; border-bottom: 1px dotted #d5d9d1; }
-.price-list li:last-child { border-bottom: 0; }
-.price-list__name { font-weight: 500; }
-.price-list__name small { display: block; font-size: .85em; color: var(--graphite); }
-.price-list__time { font-size: .9em; color: var(--graphite); text-align: right; font-variant-numeric: tabular-nums; }
-.price-list__price { font-weight: 700; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.badge-popular {
-  display: inline-flex; align-items: center; gap: .25rem; margin-left: .4rem; padding: .1rem .45rem;
-  background: var(--forest); color: var(--paper); font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; vertical-align: 2px;
+.receipt-wrap { width: 84cqw; margin: -9.6cqw auto 0; filter: drop-shadow(0 14px 22px rgba(21, 30, 27, .13)) drop-shadow(0 1px 2px rgba(21, 30, 27, .12)); }
+.receipt {
+  --tooth: calc(84cqw / 32);
+  position: relative; padding: 15.5cqw clamp(1.1rem, 6cqw, 3.5rem) calc(2.75rem + var(--tooth));
+  color: var(--ink); font-size: clamp(1rem, 2.1cqw, 1.125rem); line-height: 1.4;
+  /* shade of the blade, then the paper bending a little towards its sides and its loose end */
+  background:
+    linear-gradient(rgba(18, 26, 16, .5), rgba(18, 26, 16, .16) 9cqw, transparent 15cqw),
+    linear-gradient(90deg, rgba(40, 48, 38, .1), transparent 7%, transparent 90%, rgba(40, 48, 38, .13)),
+    linear-gradient(transparent calc(100% - 9rem), rgba(40, 48, 38, .07) calc(100% - 4rem), transparent),
+    #fff;
+  -webkit-mask: conic-gradient(from -28deg at bottom, #0000, #000 1deg 55deg, #0000 56deg) 50% / var(--tooth) 100%;
+  mask: conic-gradient(from -28deg at bottom, #0000, #000 1deg 55deg, #0000 56deg) 50% / var(--tooth) 100%;
 }
-.badge-popular svg { fill: currentColor; }
-@media (max-width: 520px) {
-  .receipt__cols span:nth-child(2), .price-list__time { display: none; }
-  .receipt__cols, .price-list li { grid-template-columns: minmax(0, 1fr) auto; }
+/* Till-printer type only on the small print; names use the body font so they read easily */
+.receipt__head p, .menu__group-title, .receipt__end p { font-family: var(--font-mono); font-size: .82rem; line-height: 1.5; }
+.receipt__head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.25rem; margin-bottom: 1.75rem; }
+.receipt__head img { width: 6.5rem; height: auto; grid-column: 2; grid-row: 1; }
+.receipt__head p:last-child { text-align: right; }
+
+.price-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.25rem; align-items: center; padding: .7rem 0; border-top: 1.5px dashed #c3c8be; }
+.price-list__name { font-weight: 700; }
+.price-list__time { grid-row: 2; font-size: .92em; color: var(--graphite); }
+.price-list__price { grid-column: 2; grid-row: 1 / span 2; font-family: var(--font-display); font-weight: 700; font-size: 2.1em; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.price-list__price small { font-family: var(--font-body); font-size: .45em; font-weight: 500; }
+/* Most popular: printed in reverse, the way a till printer shouts */
+.price-list .is-popular { margin-inline: calc(-1 * clamp(.6rem, 3cqw, 1.5rem)); padding: 1rem clamp(.6rem, 3cqw, 1.5rem); border: 0; background: var(--forest); color: var(--paper); }
+.price-list .is-popular + li { border-top: 0; }
+.is-popular .price-list__time { color: rgba(255, 255, 255, .86); }
+.price-list__tag { display: inline-flex; align-items: center; gap: .3rem; margin-left: .5rem; padding: .12rem .5rem; background: var(--paper); color: var(--forest); font-size: .75rem; font-weight: 700; white-space: nowrap; vertical-align: 2px; }
+.price-list__tag svg { fill: currentColor; }
+@container (max-width: 560px) {
+  .till__clipper { height: 46cqw; }
+  .till__title { height: 30.5cqw; }
+  .receipt__head { grid-template-columns: 1fr; justify-items: center; gap: .75rem; }
+  .receipt__head img { grid-column: 1; }
+  .receipt__head p, .receipt__head p:last-child { text-align: center; }
+  .price-list__tag { display: flex; width: max-content; margin: .2rem 0 .1rem; }
 }
+@media (max-width: 640px) { .till { margin-inline: calc(-.75 * var(--gutter)); } }
+@media (prefers-reduced-motion: no-preference) {
+  /* The clipper buzzes while paper feeds out: once on arrival, and again when the rest is opened */
+  .till.is-feeding .receipt-wrap { animation: feed .9s steps(9) backwards; }
+  .till.is-feeding .till__clipper img, .till:has(.menu__more[open]) .till__clipper img { animation: buzz .09s linear 9; }
+  @supports (interpolate-size: allow-keywords) {
+    .menu__more { interpolate-size: allow-keywords; }
+    .menu__more::details-content { height: 0; overflow: clip; transition: height .9s steps(24), content-visibility .9s allow-discrete; }
+    .menu__more[open]::details-content { height: auto; }
+  }
+}
+@keyframes feed { from { transform: translateY(-9rem); } }
+@keyframes buzz { 25% { transform: translate(1px, 0); } 75% { transform: translate(-1px, .5px); } }
 
 /* The main six show straight away; combos, kids and extras unroll from a clear green bar */
 .menu__more { margin-top: 1rem; }
@@ -177,63 +185,28 @@
 .menu__more[open] > summary { margin-bottom: .5rem; }
 .menu__group { padding-top: .75rem; }
 .menu__group + .menu__group { margin-top: .5rem; }
-.menu__group-title { font-size: .82rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--wall); }
-.menu__group-title::before { content: "— "; }
+.menu__group-title { margin-bottom: .5rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--wall); }
+.menu__group .price-list__price { font-size: 1.7em; }
 
-.receipt__end { display: grid; justify-items: center; gap: .9rem; margin-top: 1.25rem; padding-top: 1.2rem; border-top: var(--rule); text-align: center; text-transform: uppercase; font-size: .85rem; letter-spacing: .06em; }
-.receipt__barcode {
-  width: min(70%, 18rem); height: 2.6rem;
-  background: repeating-linear-gradient(90deg, #262a24 0 2px, transparent 2px 4px, #262a24 4px 5px, transparent 5px 8px, #262a24 8px 11px, transparent 11px 13px, #262a24 13px 14px, transparent 14px 17px);
-}
+.receipt__end { display: grid; justify-items: center; gap: .9rem; margin-top: 2rem; text-align: center; }
+/* The barcode is a comb */
+.receipt__comb { width: min(80%, 19rem); height: auto; fill: var(--ink); }
 
-@media (max-width: 760px) { .receipt-wrap { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .menu__more-icon { transition: none; } }
 
-/* ---------- Equipa: business cards ----------
-   One card per barber, photo on the left, name, one line, bio and the booking button on the right.
-   The open spot is a slim dashed strip under them with the frog holding his CV. */
-.team__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 2.5vw, 1.75rem); }
-.bcard {
-  display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); overflow: hidden;
-  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--paper);
-  box-shadow: 0 1px 2px rgba(21, 30, 27, .05), 0 14px 30px -18px rgba(21, 30, 27, .25);
-  transition: transform .4s var(--ease), box-shadow .4s var(--ease);
-}
-.bcard:hover { transform: translateY(-3px); box-shadow: 0 1px 2px rgba(21, 30, 27, .05), 0 22px 40px -20px rgba(21, 30, 27, .3); }
-.bcard__photo { margin: 0; min-height: 100%; background: var(--moss-wash); }
-.bcard__photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
-.bcard__body { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: clamp(1.25rem, 2.5vw, 1.75rem); }
-.bcard__crest { position: absolute; top: 1rem; right: 1rem; width: 2.5rem; height: 2.5rem; }
-.bcard__house { font-size: var(--text-caption); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--wall); }
-.bcard__name { margin-top: .9rem; font-size: clamp(1.6rem, 2.6vw, 2rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
-.bcard__role { margin-top: .3rem; padding-bottom: .9rem; border-bottom: 1px solid var(--border); width: 100%; font-size: var(--text-sm); color: var(--graphite); }
-.bcard__bio { margin-top: .9rem; font-size: var(--text-sm); color: var(--graphite); max-width: 34ch; }
-.bcard__btn { margin-top: auto; }
-.bcard__bio + .bcard__btn { margin-top: 1.25rem; }
+/* ---------- Equipa: one station per barber ----------
+   Mirror, tools and embroidered name are one picture; role, bio and button are text under it. */
+.team__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.25rem, 2.5vw, 2rem); }
+.station { display: flex; flex-direction: column; align-items: flex-start; }
+.station__img { display: block; width: 100%; height: auto; border-radius: var(--radius); background: var(--wall); }
+.station__role { margin-top: 1.1rem; font-size: var(--text-sm); font-weight: 600; color: var(--wall); }
+.station__bio { margin-top: .4rem; margin-bottom: 1.1rem; max-width: 40ch; color: var(--graphite); }
+.station__btn { margin-top: auto; }
 
-/* The open spot: the same business card, still blank. Centred under the two barbers,
-   the frog with his CV in place of the photo, a dashed line waiting for a name and a rubber stamp */
-.bcard--missing { grid-column: 1 / -1; justify-self: center; width: calc((100% - clamp(1rem, 2.5vw, 1.75rem)) / 2); }
-.bcard--missing:hover { transform: none; }
-.bcard--missing .bcard__photo { position: relative; overflow: hidden; background: radial-gradient(80% 70% at 50% 100%, #d3dfcc, var(--moss-wash)); }
-.bcard--missing .bcard__photo img { position: absolute; left: 4%; top: 6%; width: 92%; height: 94%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 10px 14px rgba(21, 30, 27, .2)); }
-.bcard__blank { display: inline-block; min-width: 9ch; padding-bottom: .1rem; border-bottom: 2px dashed #b9c6b2; color: #a9b3a5; }
-.bcard__stamp {
-  position: absolute; top: 1rem; right: 1rem; padding: .2rem .5rem; border: 2.5px double #a8452e; border-radius: 5px; color: #a8452e;
-  font-family: var(--font-display); font-size: .85rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
-  transform: rotate(8deg); opacity: .85;
+@media (max-width: 860px) {
+  .team__grid { grid-template-columns: 1fr; gap: 2.75rem; max-width: 26rem; margin-inline: auto; }
 }
-@media (prefers-reduced-motion: reduce) { .bcard { transition: none; } }
 
-@media (max-width: 900px) {
-  .team__grid { grid-template-columns: 1fr; max-width: 36rem; margin-inline: auto; }
-  .bcard--missing { width: 100%; }
-}
-@media (max-width: 520px) {
-  .bcard { grid-template-columns: 1fr; }
-  .bcard__photo { aspect-ratio: 4 / 3; }
-
-}
 
 /* ---------- Photo band ---------- */
 .band { position: relative; overflow: hidden; background: var(--ink); color: var(--paper); }

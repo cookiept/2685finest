@@ -613,6 +613,16 @@
     }, { passive: true });
   }
 
+  /* ---------- Serviços: paper feeds out of the clipper the first time it is seen ---------- */
+  const till = document.querySelector(".till");
+  if (till && "IntersectionObserver" in window) {
+    new IntersectionObserver(([entry], io) => {
+      if (!entry.isIntersecting) return;
+      io.disconnect();
+      till.classList.add("is-feeding");
+    }, { rootMargin: "0px 0px -45% 0px" }).observe(till);
+  }
+
   /* ---------- Footer year ---------- */
   const year = document.querySelector("[data-year]");
   if (year) year.textContent = new Date().getFullYear();
