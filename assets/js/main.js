@@ -438,82 +438,247 @@
   });
 
   /* ---------- Plants: a breeze where the mouse passes ----------
-     Each leaf is a damped spring. A moving pointer pushes the leaves near it in the
-     direction it travels; they swing and settle slowly. A resting pointer adds nothing. */
-  const plants = Array.from(document.querySelectorAll(".plant"));
+     The plants are photos, so the photo itself bends: it is drawn on a WebGL grid whose
+     points are damped springs. A moving pointer pushes the points near it the way it
+     travels; they swing and settle. A resting pointer adds nothing.
+     data-hang=".1": hangs from the top, the first 10% stays still.
+     data-rim=".64": stands in a pot, everything below 64% stays still.
+     Without WebGL (or opened from file://) the whole plant just sways a little. */
   const canHover = window.matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches;
 
-  if (plants.length && canHover) {
-    const STIFFNESS = 26;   // pull back to rest
-    const DAMPING = 4;      // lower = longer, softer settling
-    const REACH = 70;       // px around the pointer that feel the wind
-    const MAX = 22;         // degrees
+  if (canHover) {
+    const STIFFNESS = 24;   // pull back to rest
+    const DAMPING = 3.6;    // lower = longer, softer settling
+    const COUPLING = 70;    // how much neighbouring points follow each other
+    const REACH = 95;       // px around the pointer that feel the wind
+    const PUSH = 1.3;       // strength of the wind
+    const MAX = 16;         // px a leaf can travel
+    const CELL = 14;        // px between grid points
+    const PAD = 24;         // px of canvas around the photo, room for leaves to move
 
-    const bodies = plants.map((svg) => ({
-      svg,
-      sway: { node: svg.querySelector(".sway"), a: 0, v: 0 },
-      leaves: Array.from(svg.querySelectorAll(".leaf")).map((node) => ({ node, a: 0, v: 0, gain: 0.7 + Math.random() * 0.6 })),
+    const VERT = "attribute vec2 a; attribute vec2 d; uniform vec2 s; varying vec2 t;" +
+      "void main(){ t = a / s; vec2 p = (a + d + " + PAD + ".0) / (s + " + PAD * 2 + ".0);" +
+      "gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0); }";
+    const FRAG = "precision mediump float; varying vec2 t; uniform sampler2D i; void main(){ gl_FragColor = texture2D(i, t); }";
+
+    const program = (gl) => {
+      const p = gl.createProgram();
+      [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]].forEach(([type, src]) => {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        gl.attachShader(p, sh);
+      });
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("plant shader");
+      return p;
+    };
+
+    const plants = Array.from(document.querySelectorAll(".plant")).map((el) => ({
+      el, img: el.querySelector("img"), w: 0, h: 0, moving: false,
     }));
+
+    // How freely a point moves: 0 where the plant is attached, 1 at the tips
+    const freedom = (el, y) => {
+      const t = el.dataset.rim
+        ? (Number(el.dataset.rim) - y) / 0.4
+        : (y - Number(el.dataset.hang || 0)) / 0.6;
+      const c = Math.max(0, Math.min(1, t));
+      return c * (2 - c);
+    };
+
+    const build = (p) => {
+      const w = p.img.clientWidth;
+      const h = p.img.clientHeight;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      if (p.w === w && p.h === h && p.ratio === ratio) return;
+      Object.assign(p, { w, h, ratio });
+
+      p.cols = Math.ceil(w / CELL) + 1;
+      p.rows = Math.ceil(h / CELL) + 1;
+      const n = p.cols * p.rows;
+      p.rest = new Float32Array(n * 2);
+      p.off = new Float32Array(n * 2);
+      p.vel = new Float32Array(n * 2);
+      p.free = new Float32Array(n);
+      p.gain = new Float32Array(n);
+      for (let k = 0; k < n; k++) {
+        const cx = (k % p.cols) / (p.cols - 1);
+        const cy = Math.floor(k / p.cols) / (p.rows - 1);
+        p.rest[k * 2] = cx * w;
+        p.rest[k * 2 + 1] = cy * h;
+        p.free[k] = freedom(p.el, cy);
+        p.gain[k] = 0.5 + Math.random();   // uneven, so leaves don't move as one block
+      }
+
+      if (p.flat) return;
+      try {
+        if (!p.canvas) {
+          p.canvas = document.createElement("canvas");
+          p.gl = p.canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true });
+          if (!p.gl) throw new Error("no webgl");
+          p.canvas.addEventListener("webglcontextlost", () => {
+            p.flat = true;
+            p.el.classList.remove("is-live");
+            p.canvas.remove();
+          });
+        }
+        const { gl, canvas } = p;
+        canvas.width = Math.round((w + PAD * 2) * ratio);
+        canvas.height = Math.round((h + PAD * 2) * ratio);
+        canvas.style.cssText = `left:-${PAD}px;top:-${PAD}px;width:${w + PAD * 2}px;height:${h + PAD * 2}px`;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+
+        // Scale the photo to its size on screen first, so it stays as sharp as the <img>
+        const small = document.createElement("canvas");
+        small.width = Math.round(w * ratio);
+        small.height = Math.round(h * ratio);
+        const ctx = small.getContext("2d");
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(p.img, 0, 0, small.width, small.height);
+
+        if (!p.prog) {
+          p.prog = program(gl);
+          gl.useProgram(p.prog);
+          gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+          [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((k) => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          p.bufRest = gl.createBuffer();
+          p.bufOff = gl.createBuffer();
+          p.bufIndex = gl.createBuffer();
+        }
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, small);
+        gl.uniform2f(gl.getUniformLocation(p.prog, "s"), w, h);
+
+        const index = [];
+        for (let r = 0; r < p.rows - 1; r++) {
+          for (let c = 0; c < p.cols - 1; c++) {
+            const k = r * p.cols + c;
+            index.push(k, k + 1, k + p.cols, k + 1, k + p.cols + 1, k + p.cols);
+          }
+        }
+        p.count = index.length;
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.bufIndex);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(index), gl.STATIC_DRAW);
+
+        const attr = (name, buffer, data, usage) => {
+          const at = gl.getAttribLocation(p.prog, name);
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          gl.bufferData(gl.ARRAY_BUFFER, data, usage);
+          gl.enableVertexAttribArray(at);
+          gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+        };
+        attr("a", p.bufRest, p.rest, gl.STATIC_DRAW);
+        attr("d", p.bufOff, p.off, gl.DYNAMIC_DRAW);   // stays bound for draw()
+
+        if (!canvas.isConnected) p.el.appendChild(canvas);
+        draw(p);
+        p.el.classList.add("is-live");
+      } catch (err) {
+        p.flat = true;
+        if (p.canvas) p.canvas.remove();
+        p.el.classList.remove("is-live");
+        p.el.style.transformOrigin = p.el.dataset.rim ? "50% 100%" : "50% 0";
+      }
+    };
+
+    const draw = (p) => {
+      if (p.flat) {
+        let sum = 0;
+        for (let k = 0; k < p.free.length; k++) sum += p.off[k * 2];
+        const lean = (sum / p.free.length) * (p.el.dataset.rim ? 0.3 : -0.3);
+        p.el.style.transform = Math.abs(lean) > 0.01 ? `rotate(${lean.toFixed(2)}deg)` : "";
+        return;
+      }
+      const { gl } = p;
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, p.off);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_SHORT, 0);
+    };
+
+    const advance = (p, dt) => {
+      const { off, vel, free, cols, rows } = p;
+      let energy = 0;
+      for (let k = 0; k < free.length; k++) {
+        if (!free[k]) continue;
+        const c = k % cols;
+        const r = (k - c) / cols;
+        const left = c ? k - 1 : k;
+        const right = c < cols - 1 ? k + 1 : k;
+        const up = r ? k - cols : k;
+        const down = r < rows - 1 ? k + cols : k;
+        for (let a = 0; a < 2; a++) {
+          const o = off[k * 2 + a];
+          const mean = (off[left * 2 + a] + off[right * 2 + a] + off[up * 2 + a] + off[down * 2 + a]) / 4;
+          vel[k * 2 + a] += (-STIFFNESS * o + COUPLING * (mean - o) - DAMPING * vel[k * 2 + a]) * dt;
+        }
+      }
+      for (let k = 0; k < free.length; k++) {
+        const limit = MAX * free[k];
+        for (let a = k * 2; a < k * 2 + 2; a++) {
+          off[a] = Math.max(-limit, Math.min(limit, off[a] + vel[a] * dt));
+          energy = Math.max(energy, Math.abs(off[a]), Math.abs(vel[a]) / 5);
+        }
+      }
+      if (energy < 0.06) {
+        off.fill(0);
+        vel.fill(0);
+        p.moving = false;
+      }
+    };
 
     let last = null;
     let running = false;
     let prevTime = 0;
 
     const step = (time) => {
-      const dt = Math.min((time - prevTime) / 1000, 1 / 30);
+      const dt = Math.max(0, Math.min((time - prevTime) / 1000, 1 / 30));
       prevTime = time;
-      let moving = false;
-
-      bodies.forEach((body) => {
-        [body.sway, ...body.leaves].forEach((p) => {
-          if (!p.node || (p.a === 0 && p.v === 0)) return;
-          p.v += (-STIFFNESS * p.a - DAMPING * p.v) * dt;
-          p.a = Math.max(-MAX, Math.min(MAX, p.a + p.v * dt));
-          if (Math.abs(p.a) < 0.05 && Math.abs(p.v) < 0.1) { p.a = 0; p.v = 0; }
-          else moving = true;
-          p.node.style.transform = p.a ? `rotate(${p.a.toFixed(2)}deg)` : "";
-        });
+      plants.forEach((p) => {
+        if (!p.moving) return;
+        advance(p, dt);
+        draw(p);
       });
-
-      running = moving;
-      if (moving) requestAnimationFrame(step);
-    };
-
-    const kick = () => {
-      if (running) return;
-      running = true;
-      prevTime = performance.now();
-      requestAnimationFrame(step);
+      running = plants.some((p) => p.moving);
+      if (running) requestAnimationFrame(step);
     };
 
     document.addEventListener("pointermove", (e) => {
       const now = performance.now();
       const prev = last;
       last = { x: e.clientX, y: e.clientY, t: now };
-      if (!prev || now - prev.t > 100) return;
+      if (e.pointerType === "touch" || !prev || now - prev.t > 100) return;
+      const dx = Math.max(-60, Math.min(60, e.clientX - prev.x));
+      const dy = Math.max(-60, Math.min(60, e.clientY - prev.y));
 
-      const dt = Math.max(now - prev.t, 8);
-      const vx = (e.clientX - prev.x) / dt;   // px per ms
-      const vy = (e.clientY - prev.y) / dt;
-      let pushed = false;
-
-      bodies.forEach((body) => {
-        const box = body.svg.getBoundingClientRect();
-        if (e.clientX < box.left - REACH || e.clientX > box.right + REACH ||
+      plants.forEach((p) => {
+        if (!p.img.complete || !p.img.naturalWidth) return;
+        const box = p.el.getBoundingClientRect();
+        if (!box.width || e.clientX < box.left - REACH || e.clientX > box.right + REACH ||
             e.clientY < box.top - REACH || e.clientY > box.bottom + REACH) return;
-
-        body.leaves.forEach((leaf) => {
-          const r = leaf.node.getBoundingClientRect();
-          const d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
-          if (d > REACH) return;
-          const falloff = 1 - d / REACH;
-          leaf.v += (-vx * 70 + vy * 20) * falloff * leaf.gain;
-          pushed = true;
-        });
-        if (pushed && body.sway.node) body.sway.v += -vx * 6;
+        build(p);
+        const x = e.clientX - box.left;
+        const y = e.clientY - box.top;
+        for (let k = 0; k < p.free.length; k++) {
+          if (!p.free[k]) continue;
+          const d = Math.hypot(x - p.rest[k * 2], y - p.rest[k * 2 + 1]);
+          if (d > REACH) continue;
+          const near = 1 - d / REACH;
+          const push = PUSH * near * near * (3 - 2 * near) * p.free[k] * p.gain[k];
+          p.vel[k * 2] += dx * push;
+          p.vel[k * 2 + 1] += dy * push * 0.5;
+          p.moving = true;
+        }
       });
 
-      if (pushed) kick();
+      if (!running && plants.some((p) => p.moving)) {
+        running = true;
+        prevTime = now;
+        requestAnimationFrame(step);
+      }
     }, { passive: true });
   }
 

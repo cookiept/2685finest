@@ -547,47 +547,27 @@
    Nothing moves for touch or reduced-motion users. */
 .hero, .about, .team, .contact { position: relative; }
 .hero, .about, .team, .contact { overflow-x: clip; }
-.about, .contact { overflow: clip; } /* the sprigs grow up from behind the bottom edge */
+.about, .contact { overflow: clip; } /* the pots stand on the bottom edge */
 
-.plant { position: absolute; z-index: 2; height: auto; overflow: visible; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(24, 48, 22, .18)); }
-.plant .sway { pointer-events: visiblePainted; }
-.plant .vine { fill: none; stroke: #5a5a34; stroke-width: 1.8; stroke-linecap: round; }
-.plant .vine--thin { stroke-width: 1.2; opacity: .8; }
-.plant .vine--thick { stroke-width: 2.4; }
-.plant .rachis { fill: none; stroke: #4a5a3a; stroke-width: 1.4; stroke-linecap: round; }
-.plant .fr--a { fill: url(#g-ivy-a); }
-.plant .fr--b { fill: url(#g-ivy-b); }
-.plant .fr--c { fill: url(#g-ivy-d); }
-.plant .cord { fill: none; stroke: #6f6556; stroke-width: 1.5; }
-.plant .hook { fill: #5d5447; } /* the ceiling plate the cords hang from */
-.plant .pot { fill: var(--forest); }
-.plant .pot-rim { fill: var(--wall); }
-.plant use { stroke: rgba(30, 44, 27, .3); stroke-width: .5; stroke-linejoin: round; }
-.plant .leaf > use[href^="#f"] { stroke: none; }
-.plant .lf--a { fill: url(#g-ivy-a); }
-.plant .lf--b { fill: url(#g-ivy-b); }
-.plant .lf--c { fill: url(#g-ivy-c); }
-.plant .lf--d { fill: url(#g-ivy-d); }
-.plant .eu--a { fill: url(#g-euc-a); }
-.plant .eu--b { fill: url(#g-euc-b); }
-.plant .sway, .plant .leaf { transform-box: fill-box; }
-.plant .sway { transform-origin: 50% 0; }
-.plant .sway--base { transform-origin: 0 100%; }
-.plant .leaf { transform-origin: 50% 0; }
-.plant .leaf--side { transform-origin: 0 50%; }
+.plant { position: absolute; z-index: 2; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(24, 48, 22, .18)); }
+.plant img { display: block; width: 100%; height: auto; }
+.plant canvas { position: absolute; }
+.plant.is-live img { visibility: hidden; } /* main.js draws the same photo on a canvas so it can bend */
 
-.plant--hero   { top: -.4rem; right: -3.25rem; width: 9.5rem; } /* draped over the hero photo */
-.plant--hero-l { top: 0; left: max(.5rem, calc(50% - 600px - 9rem)); width: 8.5rem; } /* hangs from the header line */
-.plant--about  { bottom: -2.25rem; right: max(-3rem, calc(50% - 600px - 13rem)); width: 15rem; transform: scaleX(-1); } /* grows from the floor of A casa */
-.plant--team   { top: 0; right: max(-2rem, calc(50% - 600px - 2rem)); width: 17rem; } /* hangs from the edge of the Serviços section */
-.plant--contact{ bottom: -2.25rem; left: max(-3rem, calc(50% - 600px - 13rem)); width: 15rem; } /* grows from behind the footer */
+/* Every plant starts at a real edge: the cut end of the photo sits exactly on it */
+.plant--hero   { top: 0; left: -3%; width: 106%; } /* ivy over the top of the hero photo */
+.plant--hero-l { top: 0; left: calc(50% - 600px - 9.5rem); width: 9rem; } /* cords from the header line */
+.plant--team   { top: 0; right: calc(50% - 600px - 9.5rem); width: 9rem; } /* from the edge of the Serviços section */
+.plant--about  { bottom: 0; right: calc(50% - 600px - 11rem); width: 11.5rem; } /* stands on the floor of A casa */
+.plant--contact{ bottom: 0; left: max(1rem, calc(50% - 600px - 9rem)); width: 9.5rem; } /* stands on the footer */
 
-/* Wind on hover is driven by assets/js/main.js (spring physics: leaves near the
-   moving pointer get a push and settle slowly; nothing moves while the pointer rests). */
-.plant .leaf, .plant .sway { will-change: transform; }
-
-/* Only where there is room in the margins; the ivy on the hero photo stays everywhere */
-@media (max-width: 1279px) {
-  .plant--hero-l, .plant--about, .plant--team, .plant--contact { display: none; }
+/* They live in the margins and never cover text. Narrower margins: smaller, in the empty
+   space above the cards and below the text. No margin: only the ivy on the hero photo. */
+@media (max-width: 1399px) {
+  .plant--hero-l { display: none; }
+  .plant--team { right: 1rem; width: 7rem; }
+  .plant--about { right: 1rem; width: 8rem; }
 }
-@media (max-width: 860px) { .plant--hero { top: -.3rem; right: -1rem; width: 6rem; } }
+@media (max-width: 1279px) {
+  .plant--about, .plant--team, .plant--contact { display: none; }
+}
