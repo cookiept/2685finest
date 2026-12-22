@@ -92,26 +92,38 @@
   .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* ---------- Serviços: the price list comes out of a clipper ----------
-   The clipper is a render cropped by the top edge of the section, with the heading on its body.
-   The paper under it is live HTML. Everything is sized in cqw, so paper and teeth stay aligned:
-   the blade has 34 teeth, 2.588cqw apart, and the end of the paper is cut with the same teeth. */
-.services { padding-top: 0; scroll-margin-top: -.5rem; }
+/* ---------- Serviços: the price list comes out of a receipt printer ----------
+   The printer is a render with the heading and two real buttons set on its front.
+   The paper is live HTML that hangs from the slot; .till__slot hides whatever is still inside.
+   Everything is sized in cqw, so paper and slot stay aligned: the image is 100 x 55.56cqw, the slot 40.9cqw down. */
+.services { padding-top: clamp(2rem, 3.5vw, 3rem); }
+@media (min-width: 600px) and (max-width: 960px) { .services { padding-top: 8rem; } }   /* room for the ivy hanging from the hero photo */
 .till { container-type: inline-size; max-width: 56rem; margin-inline: auto; }
-.till__clipper { position: relative; z-index: 2; height: 41cqw; overflow: hidden; padding-inline: 9cqw; pointer-events: none; }
-.till__clipper img { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; }
-.till__title { position: relative; display: grid; justify-items: center; align-content: center; gap: .6rem; height: 25.5cqw; text-align: center; color: var(--paper); pointer-events: auto; }
+.till__printer { position: relative; filter: drop-shadow(0 18px 20px rgba(21, 30, 27, .2)); }
+.till__printer img { display: block; width: 100%; height: auto; }
+.till__title { position: absolute; top: 16.5cqw; left: 17cqw; right: 17cqw; height: 19.5cqw; display: grid; justify-items: center; align-content: center; gap: clamp(.15rem, 1cqw, .6rem); text-align: center; color: var(--paper); }
 .till__title .eyebrow { color: rgba(255, 255, 255, .82); }
-.till__title .h2 { font-size: clamp(1.6rem, 7cqw, 3.75rem); }
+.till__title .h2 { font-size: clamp(1.45rem, 6.6cqw, 3.5rem); white-space: nowrap; }
+.till__btn { position: absolute; top: 26.6cqw; width: 6.2cqw; height: 6.2cqw; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--forest); cursor: pointer; transform: translate(-50%, -50%); }
+.till__btn::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }   /* finger-sized */
+.till__btn svg { display: block; width: 62%; height: 62%; margin: 19%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.till__btn:hover { background: rgba(255, 255, 255, .55); }
+.till__btn:active { transform: translate(-50%, -50%) scale(.93); }
+.till__btn--print { left: 12cqw; }
+.till__btn--sound { left: 88cqw; }
+.till__btn .off, .till__btn[aria-pressed="false"] .on { display: none; }
+.till__btn[aria-pressed="false"] .off { display: inline; }
 
-.receipt-wrap { width: 84cqw; margin: -9.6cqw auto 0; filter: drop-shadow(0 14px 22px rgba(21, 30, 27, .13)) drop-shadow(0 1px 2px rgba(21, 30, 27, .12)); }
+.till__slot { position: relative; z-index: 2; margin-top: -14.7cqw; padding-bottom: 3rem; overflow: hidden; pointer-events: none; }
+.till__slot > * { pointer-events: auto; }
+.receipt-wrap { width: 84cqw; margin: 0 auto; filter: drop-shadow(0 14px 22px rgba(21, 30, 27, .13)) drop-shadow(0 1px 2px rgba(21, 30, 27, .12)); }
 .receipt {
-  --tooth: calc(84cqw / 32);
-  position: relative; padding: 15.5cqw clamp(1.1rem, 6cqw, 3.5rem) calc(2.75rem + var(--tooth));
+  --tooth: calc(84cqw / 64);
+  position: relative; padding: 6.5cqw clamp(1.1rem, 6cqw, 3.5rem) calc(2.75rem + var(--tooth));
   color: var(--ink); font-size: clamp(1rem, 2.1cqw, 1.125rem); line-height: 1.4;
-  /* shade of the blade, then the paper bending a little towards its sides and its loose end */
+  /* shade of the slot, then the paper bending a little towards its sides and its loose end */
   background:
-    linear-gradient(rgba(18, 26, 16, .5), rgba(18, 26, 16, .16) 9cqw, transparent 15cqw),
+    linear-gradient(rgba(12, 16, 11, .55), rgba(12, 16, 11, .14) 1.2cqw, transparent 4cqw),
     linear-gradient(90deg, rgba(40, 48, 38, .1), transparent 7%, transparent 90%, rgba(40, 48, 38, .13)),
     linear-gradient(transparent calc(100% - 9rem), rgba(40, 48, 38, .07) calc(100% - 4rem), transparent),
     #fff;
@@ -136,26 +148,29 @@
 .price-list__tag { display: inline-flex; align-items: center; gap: .3rem; margin-left: .5rem; padding: .12rem .5rem; background: var(--paper); color: var(--forest); font-size: .75rem; font-weight: 700; white-space: nowrap; vertical-align: 2px; }
 .price-list__tag svg { fill: currentColor; }
 @container (max-width: 560px) {
-  .till__clipper { height: 46cqw; }
-  .till__title { height: 30.5cqw; }
+  .till__title .eyebrow { font-size: .62rem; }
+  .receipt { padding-top: 11cqw; }
   .receipt__head { grid-template-columns: 1fr; justify-items: center; gap: .75rem; }
   .receipt__head img { grid-column: 1; }
   .receipt__head p, .receipt__head p:last-child { text-align: center; }
   .price-list__tag { display: flex; width: max-content; margin: .2rem 0 .1rem; }
 }
 @media (max-width: 640px) { .till { margin-inline: calc(-.75 * var(--gutter)); } }
+/* Waiting to be printed: main.js adds this only when it is going to print */
+.till.is-waiting .receipt-wrap { transform: translateY(-101%); }
 @media (prefers-reduced-motion: no-preference) {
-  /* The clipper buzzes while paper feeds out: once on arrival, and again when the rest is opened */
-  .till.is-feeding .receipt-wrap { animation: feed .9s steps(9) backwards; }
-  .till.is-feeding .till__clipper img, .till:has(.menu__more[open]) .till__clipper img { animation: buzz .09s linear 9; }
+  .till.is-printing .till__printer img { animation: buzz .09s linear infinite; }
+  .till.is-printing .till__printer::after {   /* the status light blinks */
+    content: ""; position: absolute; left: 12cqw; top: 32.6cqw; width: 1.3cqw; height: 1.3cqw; margin: -.65cqw; border-radius: 50%; background: #d9ffce; box-shadow: 0 0 1.6cqw .5cqw rgba(150, 255, 120, .75); animation: blink .24s steps(2) infinite;
+  }
   @supports (interpolate-size: allow-keywords) {
     .menu__more { interpolate-size: allow-keywords; }
-    .menu__more::details-content { height: 0; overflow: clip; transition: height .9s steps(24), content-visibility .9s allow-discrete; }
-    .menu__more[open]::details-content { height: auto; }
+    .menu__more::details-content { height: 0; overflow: clip; transition: height .3s var(--ease), content-visibility .3s allow-discrete; }
+    .menu__more[open]::details-content { height: auto; transition: height 1.2s steps(22), content-visibility 1.2s allow-discrete; }
   }
 }
-@keyframes feed { from { transform: translateY(-9rem); } }
-@keyframes buzz { 25% { transform: translate(1px, 0); } 75% { transform: translate(-1px, .5px); } }
+@keyframes buzz { 25% { transform: translate(.7px, 0); } 75% { transform: translate(-.7px, .4px); } }
+@keyframes blink { to { opacity: 0; } }
 
 /* The main six show straight away; combos, kids and extras unroll from a clear green bar */
 .menu__more { margin-top: 1rem; }

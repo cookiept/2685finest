@@ -613,14 +613,115 @@
     }, { passive: true });
   }
 
-  /* ---------- Serviços: paper feeds out of the clipper the first time it is seen ---------- */
-  const till = document.querySelector(".till");
-  if (till && "IntersectionObserver" in window) {
-    new IntersectionObserver(([entry], io) => {
-      if (!entry.isIntersecting) return;
-      io.disconnect();
-      till.classList.add("is-feeding");
-    }, { rootMargin: "0px 0px -45% 0px" }).observe(till);
+  /* ---------- Serviços: the receipt printer ----------
+     The receipt prints the first time it is seen, when "Ver todos os preços" opens, and from the button on
+     the printer. Browsers only allow sound after a first tap, click or key press on the page: before that
+     the paper comes out in silence. */
+  const till = document.querySelector("[data-till]");
+  if (till) {
+    const wrap = till.querySelector(".receipt-wrap");
+    const printBtn = till.querySelector("[data-till-print]");
+    const soundBtn = till.querySelector("[data-till-sound]");
+    const more = till.querySelector(".menu__more");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // [seconds, share of the paper that is out]: the motor's bursts in talao.mp3 (from design/posters/som.py)
+    const LINES = [[0.05,0],[0.16,0.065],[0.205,0.065],[0.265,0.1],[0.31,0.1],[0.395,0.15],[0.421,0.15],[0.506,0.2],[0.532,0.2],[0.642,0.265],[0.66,0.265],[0.72,0.3],[0.746,0.3],[0.831,0.35],[0.849,0.35],[0.909,0.385],[0.954,0.385],[1.064,0.45],[1.09,0.45],[1.175,0.5],[1.201,0.5],[1.261,0.535],[1.279,0.535],[1.339,0.571],[1.384,0.571],[1.469,0.621],[1.495,0.621],[1.605,0.685],[1.631,0.685],[1.741,0.75],[1.767,0.75],[1.827,0.785],[1.845,0.785],[1.93,0.835],[1.975,0.835],[2.085,0.9],[2.111,0.9],[2.196,0.95],[2.214,0.95],[2.299,1.0]];
+    const PRINT_TIME = 2.3;
+    const CUT = 2.58;
+
+    let soundOn = true;
+    try { soundOn = localStorage.getItem("talao-som") !== "off"; } catch (e) { /* private window */ }
+    let ctx = null;
+    let buffer = null;
+    let playing = null;
+    let run = 0;
+
+    // Wake the audio up inside a gesture, so it may also play later, when the receipt scrolls into view
+    const unlock = () => {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return Promise.resolve();
+      if (!ctx) {
+        ctx = new Ctx();
+        buffer = fetch("assets/audio/talao.mp3")
+          .then((r) => r.arrayBuffer())
+          .then((data) => new Promise((ok, no) => ctx.decodeAudioData(data, ok, no)))
+          .catch(() => null);
+      }
+      return ctx.state === "running" ? Promise.resolve() : ctx.resume().catch(() => {});
+    };
+    ["pointerup", "touchend", "click", "keydown"].forEach((type) => document.addEventListener(type, unlock, { passive: true }));
+
+    const hush = () => { if (playing) { try { playing.stop(); } catch (e) { /* already over */ } playing = null; } };
+    // Plays from `from` seconds in; resolves once it has started, or straight away when it can't
+    const play = async (from) => {
+      hush();
+      if (!soundOn || !ctx) return;
+      const id = run;
+      const ready = (async () => { await unlock(); return buffer; })();
+      const clip = await Promise.race([ready, new Promise((ok) => setTimeout(ok, 400, null))]);
+      if (!clip || !soundOn || id !== run || ctx.state !== "running") return;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.4;
+      playing = ctx.createBufferSource();
+      playing.buffer = clip;
+      playing.connect(gain).connect(ctx.destination);
+      playing.start(0, from);
+    };
+    const busy = (seconds, id) => {
+      till.classList.add("is-printing");
+      setTimeout(() => { if (id === run) till.classList.remove("is-printing"); }, seconds * 1000);
+    };
+
+    const print = async () => {
+      const id = ++run;
+      if (calm.matches || !wrap.animate) {
+        till.classList.remove("is-waiting");
+        return play(0);
+      }
+      wrap.getAnimations().forEach((a) => a.cancel());
+      if (!till.classList.contains("is-waiting")) {   // tear the old one off first
+        await wrap.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(3rem) rotate(1.5deg)", opacity: 0 }], { duration: 260, easing: "ease-in" }).finished.catch(() => {});
+        if (id !== run) return;
+        till.classList.add("is-waiting");
+      }
+      await play(0);
+      if (id !== run) return;
+      busy(CUT, id);
+      const frames = [[0, 0], ...LINES].map(([t, out]) => ({ offset: Math.min(t / PRINT_TIME, 1), transform: `translateY(${(out - 1) * 100}%)` }));
+      wrap.animate([...frames, { offset: 1, transform: "none" }], { duration: PRINT_TIME * 1000 });
+      till.classList.remove("is-waiting");
+    };
+
+    printBtn.hidden = soundBtn.hidden = false;
+    const showSound = () => soundBtn.setAttribute("aria-pressed", String(soundOn));
+    showSound();
+    printBtn.addEventListener("click", () => { unlock(); print(); });
+    soundBtn.addEventListener("click", () => {
+      soundOn = !soundOn;
+      showSound();
+      if (!soundOn) hush();
+      try { localStorage.setItem("talao-som", soundOn ? "on" : "off"); } catch (e) { /* private window */ }
+    });
+    more.addEventListener("toggle", () => {
+      const id = ++run;
+      till.classList.remove("is-printing", "is-waiting");
+      if (!more.open) return hush();
+      unlock();
+      play(CUT - 1.45);   // the last stretch, so the cut lands when the paper stops
+      if (!calm.matches) busy(1.2, id);
+    });
+
+    if ("IntersectionObserver" in window && !calm.matches) {
+      till.classList.add("is-waiting");
+      const io = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        if (till.classList.contains("is-waiting")) print();
+      }, { rootMargin: "0px 0px -40% 0px" });
+      io.observe(till);
+      wrap.addEventListener("focusin", () => till.classList.remove("is-waiting"), { once: true });
+      window.addEventListener("beforeprint", () => till.classList.remove("is-waiting"));
+    }
   }
 
   /* ---------- Footer year ---------- */

@@ -22,10 +22,10 @@
 
   <link rel="preload" as="image" href="assets/images/gallery/interior.webp" type="image/webp">
 
-  <link rel="stylesheet" href="assets/css/tokens.css?v=34">
-  <link rel="stylesheet" href="assets/css/base.css?v=34">
-  <link rel="stylesheet" href="assets/css/components.css?v=34">
-  <link rel="stylesheet" href="assets/css/sections.css?v=34">
+  <link rel="stylesheet" href="assets/css/tokens.css?v=35">
+  <link rel="stylesheet" href="assets/css/base.css?v=35">
+  <link rel="stylesheet" href="assets/css/components.css?v=35">
+  <link rel="stylesheet" href="assets/css/sections.css?v=35">
 
   <script type="application/ld+json">
   {
@@ -129,15 +129,18 @@
     <!-- ============ SERVIÇOS ============ -->
     <section class="section section--fog services" id="servicos">
       <div class="container">
-        <!-- The price list comes out of a hair clipper; its teeth are also what cuts the paper -->
-        <div class="till">
-          <div class="till__clipper">
-            <img src="assets/images/services/maquina.webp" alt="" width="1800" height="1400" loading="lazy" decoding="async">
+        <!-- The price list comes out of a receipt printer, with sound (see "Serviços" in main.js) -->
+        <div class="till" data-till>
+          <div class="till__printer">
+            <img src="assets/images/services/impressora.webp" alt="" width="1800" height="1000" loading="lazy" decoding="async">
             <div class="till__title">
               <p class="eyebrow">Serviços</p>
               <h2 class="h2">Serviços e preços</h2>
             </div>
+            <button type="button" class="till__btn till__btn--print" data-till-print aria-label="Imprimir o talão outra vez" title="Imprimir outra vez" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V4h10v4M7 17H4V8h16v9h-3M8 13h8v7H8z"/></svg></button>
+            <button type="button" class="till__btn till__btn--sound" data-till-sound aria-label="Som da impressora" aria-pressed="true" title="Som da impressora" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
           </div>
+          <div class="till__slot">
           <div class="receipt-wrap">
           <div class="menu receipt">
           <div class="receipt__head">
@@ -192,6 +195,7 @@
           <div class="receipt__end">
             <p>Obrigado e volte sempre</p>
             <svg class="receipt__comb" viewBox="0 0 300 50" aria-hidden="true"><path d="M6 0H294A6 6 0 0 1 300 6V12H0V6A6 6 0 0 1 6 0ZM0 11h2v35l-1 3-1-3zM7 11h2v35l-1 3-1-3zM11 11h2v35l-1 3-1-3zM16 11h3v35l-1.5 3-1.5-3zM22 11h3v35l-1.5 3-1.5-3zM28 11h3v35l-1.5 3-1.5-3zM34 11h2v35l-1 3-1-3zM39 11h2v35l-1 3-1-3zM46 11h3v35l-1.5 3-1.5-3zM54 11h5v35l-2.5 3-2.5-3zM62 11h5v35l-2.5 3-2.5-3zM69 11h5v35l-2.5 3-2.5-3zM79 11h3v35l-1.5 3-1.5-3zM85 11h3v35l-1.5 3-1.5-3zM91 11h2v35l-1 3-1-3zM96 11h2v35l-1 3-1-3zM101 11h5v35l-2.5 3-2.5-3zM109 11h3v35l-1.5 3-1.5-3zM114 11h2v35l-1 3-1-3zM118 11h3v35l-1.5 3-1.5-3zM124 11h2v35l-1 3-1-3zM128 11h3v35l-1.5 3-1.5-3zM133 11h2v35l-1 3-1-3zM140 11h2v35l-1 3-1-3zM147 11h2v35l-1 3-1-3zM152 11h3v35l-1.5 3-1.5-3zM157 11h2v35l-1 3-1-3zM162 11h3v35l-1.5 3-1.5-3zM170 11h2v35l-1 3-1-3zM177 11h3v35l-1.5 3-1.5-3zM182 11h2v35l-1 3-1-3zM189 11h2v35l-1 3-1-3zM194 11h3v35l-1.5 3-1.5-3zM199 11h3v35l-1.5 3-1.5-3zM205 11h5v35l-2.5 3-2.5-3zM212 11h2v35l-1 3-1-3zM217 11h5v35l-2.5 3-2.5-3zM225 11h3v35l-1.5 3-1.5-3zM231 11h5v35l-2.5 3-2.5-3zM239 11h2v35l-1 3-1-3zM243 11h5v35l-2.5 3-2.5-3zM253 11h2v35l-1 3-1-3zM258 11h2v35l-1 3-1-3zM263 11h3v35l-1.5 3-1.5-3zM269 11h2v35l-1 3-1-3zM273 11h3v35l-1.5 3-1.5-3zM279 11h5v35l-2.5 3-2.5-3zM286 11h3v35l-1.5 3-1.5-3zM297 11h3v35l-1.5 3-1.5-3z"/></svg>
+          </div>
           </div>
           </div>
           </div>
@@ -488,9 +492,9 @@
     <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>
   </a>
 
-  <script src="assets/js/config.js?v=34"></script>
-  <script src="assets/data/news.js?v=34"></script>
-  <script src="assets/data/gallery.js?v=34"></script>
-  <script src="assets/js/main.js?v=34" defer></script>
+  <script src="assets/js/config.js?v=35"></script>
+  <script src="assets/data/news.js?v=35"></script>
+  <script src="assets/data/gallery.js?v=35"></script>
+  <script src="assets/js/main.js?v=35" defer></script>
 </body>
 </html>
