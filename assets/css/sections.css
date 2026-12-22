@@ -227,27 +227,30 @@
 .band__title { font-size: clamp(2.25rem, 5vw, 3.5rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; max-width: 16ch; text-wrap: balance; }
 .band p { max-width: 44ch; opacity: .85; font-size: var(--text-sub); }
 
-/* ---------- Galeria: simple photo grid ----------
-   Plain photos on white, so the cuts do the talking. A click opens the photo bigger. */
-.photo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.75rem, 2vw, 1.25rem); padding: 0; margin: 0; list-style: none; }
-.photo-grid__item { margin: 0; }
-.photo-grid__btn { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: zoom-in; }
-.photo-grid__frame { display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--radius-lg); background: var(--moss-wash); }
-.photo-grid__frame img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transition: transform .6s var(--ease); }
-.photo-grid__btn:hover img, .photo-grid__btn:focus-visible img { transform: scale(1.04); }
-.photo-grid__caption { display: block; margin-top: .6rem; font-size: var(--text-sm); color: var(--graphite); }
-.photo-grid__caption strong { color: var(--ink); font-weight: 600; }
-@media (max-width: 760px) { .photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-.lightbox { max-width: min(92vw, 40rem); max-height: 92vh; padding: 0; border: 0; border-radius: var(--radius-lg); background: var(--paper); overflow: hidden; }
-.lightbox::backdrop { background: rgba(21, 30, 19, .82); }
-.lightbox img { display: block; width: 100%; max-height: 80vh; object-fit: contain; background: var(--fog); }
-.lightbox__caption { padding: .9rem 1.1rem; font-size: var(--text-sm); }
-.lightbox__close {
-  position: absolute; top: .6rem; right: .6rem; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0;
-  border: 0; border-radius: 50%; background: rgba(255, 255, 255, .9); color: var(--ink); font-size: 1.5rem; line-height: 1; cursor: pointer;
+/* ---------- Galeria: a wall of faces under shaving foam ----------
+   Photos edge to edge across the page. A WebGL canvas (main.js) lays one sheet of foam over all of them, with a frog
+   drawn by finger over each face; the pointer is the razor. Without WebGL or JS the photos are simply there. */
+.foam { --cols: 4; --rows: 1; --panel-h: clamp(26rem, 42vw, 46rem); position: relative; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; background: var(--moss-wash); }
+.foam__photos { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: var(--panel-h); }
+.foam__photo { position: relative; overflow: hidden; container-type: size; }
+/* the eyes of every photo land on the same spot: middle of the panel, 45% down */
+.foam__photo img { position: absolute; width: auto; max-width: none; height: calc(var(--zoom) * 100cqh); aspect-ratio: 1; object-fit: cover; left: calc(50cqw - var(--ex) * var(--zoom) * 100cqh); top: calc(45cqh - var(--ey) * var(--zoom) * 100cqh); pointer-events: none; }
+.foam__photo p { position: absolute; inset: auto 0 0; padding: 4rem 1.25rem 1.1rem; color: #fff; background: linear-gradient(transparent, rgba(12, 18, 10, .72)); line-height: 1.3; }
+.foam__photo strong { display: block; font-size: 1.125rem; }
+.foam__layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.foam__razor { position: absolute; left: 0; top: 0; width: var(--razor); height: auto; max-width: none; pointer-events: none; transform-origin: 50% 11.8%; filter: drop-shadow(6px 14px 10px rgba(16, 24, 14, .38)); opacity: 0; transition: opacity .25s; will-change: transform; }
+.foam__razor.is-on { opacity: 1; }
+.foam__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 2rem; padding-top: 1.25rem; color: var(--graphite); }
+.foam__bar[hidden] { display: none; }
+.foam__bar.is-done p { visibility: hidden; }
+.foam__bar .for-touch { display: none; }
+@media (hover: none) { .foam__bar .for-mouse { display: none; } .foam__bar .for-touch { display: inline; } }
+@media (hover: hover) { .foam.is-foamy { cursor: none; } }
+@media (max-width: 760px) {
+  .foam { --cols: 2; --panel-h: clamp(16rem, 68vw, 32rem); }
+  .foam__photo p { padding: 3rem .8rem .8rem; font-size: var(--text-sm); }
+  .foam__photo strong { font-size: 1rem; }
 }
-@media (prefers-reduced-motion: reduce) { .photo-grid__frame img { transition: none; } }
 
 /* ---------- Avaliações ---------- */
 .reviews__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 5rem); align-items: center; }

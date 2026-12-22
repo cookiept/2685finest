@@ -26,7 +26,7 @@ Landing page for **2685 Finest Barbearia** (Sacavém, Loures). Static HTML/CSS/J
 │       ├── plants/            # ivy-basket, ivy-arch, vine, pothos-large, pothos-small (cut-out photos)
 │       ├── services/          # impressora.webp, the receipt printer over the price list
 │       ├── team/              # simoes.webp, ricardo.webp (photos), bancada-*.webp (the three stations)
-│       └── gallery/           # interior, exterior, corte-01, corte-02
+│       └── gallery/           # interior, exterior, the four gallery photos, espuma and lamina (foam and razor)
 ├── design/posters/            # Source of the Novidades posters, barber stations and receipt printer
 └── docs/
     └── design-system.md       # Colours, type, components, mascot rules
@@ -48,13 +48,12 @@ A poster is any portrait 4:5 image (960×1200) saved in `assets/images/posters/`
 
 ## Updating the gallery
 
-Edit `assets/data/gallery.js`: one entry per photo (image, alt, title, subtitle, text). Use photos of people, ideally portrait, and add them in groups of 4 so the rows stay full.
+Edit `assets/data/gallery.js`: one entry per photo (image, alt, title, subtitle, eyes, zoom). Save the photos in `assets/images/gallery/`: people only, square, 1000 px or more, in groups of 4 so the rows stay full. `eyes` says where the eyes are in the photo, so every face lines up under the foam; the file explains it.
 
 ## Images
 
 All images are WebP, resized for the web (the whole folder is about 1.4 MB).
 To add a photo, export it as WebP around 1000–1600px wide and put it in the matching folder.
-To add more cuts to the gallery, add files to `assets/images/gallery/` and a `<figure>` in the Galeria section of `index.html`.
 
 ## Page order
 
@@ -82,7 +81,7 @@ If it is left empty, the form points people to Booksy and the floating button sc
 
 ## Cache
 
-CSS and JS links in `index.html` end in `?v=36`. After changing a CSS or JS file, bump that number so visitors' browsers load the new version instead of a cached one.
+CSS and JS links in `index.html` end in `?v=37`. After changing a CSS or JS file, bump that number so visitors' browsers load the new version instead of a cached one.
 
 ## Deploy
 

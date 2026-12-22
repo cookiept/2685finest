@@ -245,49 +245,416 @@
     flow.closest("section").hidden = true;
   }
 
-  /* ---------- Galeria: photo grid, from assets/data/gallery.js ----------
-     A click on a photo opens it bigger in a <dialog>. */
+  /* ---------- Galeria: photos under shaving foam, from assets/data/gallery.js ----------
+     One sheet of foam covers all the photos, with a frog drawn by finger over each face. On arrival the razor
+     makes one pass along the line of eyes; the rest is for the visitor: move the mouse or swipe a finger to shave,
+     click or tap a photo to have it finished. The foam is a height map lit in WebGL: `mask` holds what was shaved,
+     `draw` the finger lines. It only redraws while something changes. */
   const gallery = Array.isArray(window.SITE_GALLERY) ? window.SITE_GALLERY : [];
-  const grid = document.querySelector("[data-gallery]");
-  const box = document.querySelector("[data-lightbox]");
+  const wall = document.querySelector("[data-foam]");
 
-  if (grid && gallery.length) {
+  if (wall && gallery.length) {
+    const list = wall.querySelector("[data-gallery]");
     gallery.forEach((g) => {
-      const item = el("li", "photo-grid__item");
-      const btn = el("button", "photo-grid__btn");
-      btn.type = "button";
-      const frame = el("span", "photo-grid__frame");
+      const item = el("li", "foam__photo");
       const img = el("img");
       img.src = g.image;
       img.alt = g.alt || "";
       img.loading = "lazy";
       img.decoding = "async";
-      frame.append(img);
-      btn.append(frame);
+      img.draggable = false;
+      const [ex, ey] = g.eyes || [0.5, 0.45];
+      item.style.setProperty("--ex", ex);
+      item.style.setProperty("--ey", ey);
+      item.style.setProperty("--zoom", g.zoom || 1.1);
+      item.append(img);
       if (g.title) {
-        const cap = el("span", "photo-grid__caption");
+        const cap = el("p");
         cap.append(el("strong", "", g.title));
-        if (g.subtitle) cap.append(" · " + g.subtitle);
-        btn.append(cap);
+        if (g.subtitle) cap.append(g.subtitle);
+        item.append(cap);
       }
-      btn.addEventListener("click", () => {
-        if (!box || typeof box.showModal !== "function") return;
-        box.querySelector("[data-lightbox-img]").src = g.image;
-        box.querySelector("[data-lightbox-img]").alt = g.alt || "";
-        box.querySelector("[data-lightbox-caption]").textContent = [g.title, g.text].filter(Boolean).join(" · ");
-        box.showModal();
+      list.append(item);
+    });
+    startFoam();
+  } else if (wall) {
+    wall.closest("section").hidden = true;
+  }
+
+  function startFoam() {
+    const layer = wall.querySelector("[data-foam-layer]");
+    const razor = wall.querySelector("[data-foam-razor]");
+    const bar = document.querySelector("[data-foam-bar]");
+    const list = wall.querySelector("[data-gallery]");
+    const allBtn = document.querySelector("[data-foam-all]");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const gl = layer.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
+    if (!gl) return;
+
+    const VERT = "attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
+    const FRAG = `
+      precision highp float;
+      varying vec2 uv;
+      uniform sampler2D foam, mask, draw;
+      uniform vec2 size;      // of the wall, in css px
+      uniform float unit;     // 1 on a big wall, smaller on phones: scales everything about the foam
+      float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+        return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+      float shaved(vec2 px){ vec2 e = 3.6 * unit / size, c = px / size;
+        return (texture2D(mask, c).r * 2. + texture2D(mask, c + vec2(e.x, 0)).r + texture2D(mask, c - vec2(e.x, 0)).r + texture2D(mask, c + vec2(0, e.y)).r + texture2D(mask, c - vec2(0, e.y)).r) / 6.; }
+      vec2 tile(vec2 px){ return px / (unit * vec2(1500., 750.)); }
+      // height of the foam in px: its edge, the finger lines and, through the brightness of the photo, its puffs
+      float height(vec2 px){
+        vec2 q = px / unit;
+        float s = shaved(px), c = 1. - s;
+        float ragged = (noise(q * .07) - .5) * .8 + (noise(q * .23) - .5) * .4;
+        float body = smoothstep(.25, .95, c + ragged * s * c * 3.);
+        vec3 d = texture2D(draw, px / size).rgb;
+        return body * (20. + d.g * 6. - d.r * 15.) + 9. * smoothstep(.08, .5, s) * smoothstep(.92, .5, s);
+      }
+      void main(){
+        vec2 px = uv * size;
+        float h = height(px), e = 1.5 * unit;
+        vec2 g = vec2(height(px + vec2(e, 0)) - height(px - vec2(e, 0)), height(px + vec2(0, e)) - height(px - vec2(0, e))) / (2. * e) * unit;
+        vec3 n = normalize(vec3(-g * .8, 1.)), L = normalize(vec3(-.5, -.7, .62));
+        float light = dot(n, L) - L.z;                                        // 0 where the foam is flat
+        vec3 col = texture2D(foam, tile(px)).rgb;
+        float groove = texture2D(draw, px / size).r;
+        col = mix(col, vec3(.93, .95, .94), groove * .5);                     // the finger smooths what it touches
+        col *= 1. + (light < 0. ? max(light, -.75) * .32 : light * .12);
+        col = mix(col, col * vec3(.93, .955, .94), clamp(-light * 1.4, 0., 1.) + groove * .25);   // shade leans to the green of the room
+        float a = smoothstep(3., 7.5, h);
+        // shadow of the foam on the photo, away from the light
+        float sh = (1. - a) * (.34 * smoothstep(.2, .85, 1. - shaved(px + vec2(-6., -9.) * unit)) + .22 * smoothstep(.1, .8, 1. - shaved(px + vec2(-13., -19.) * unit)));
+        gl_FragColor = vec4(min(col, 1.) * a, a + sh);
+      }`;
+    const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(gl.getAttribLocation(prog, "p"));
+    gl.vertexAttribPointer(gl.getAttribLocation(prog, "p"), 2, gl.FLOAT, false, 0, 0);
+    const texture = (unit, name, wrap = gl.CLAMP_TO_EDGE) => {
+      const t = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      [[gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+      gl.uniform1i(gl.getUniformLocation(prog, name), unit);
+      return (canvas) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, canvas); };
+    };
+    const sendMask = texture(0, "mask");
+    const sendDraw = texture(1, "draw");
+    const sendFoam = texture(2, "foam", gl.REPEAT);   // 2048 x 1024, tiles both ways
+    const uSize = gl.getUniformLocation(prog, "size");
+    const uUnit = gl.getUniformLocation(prog, "unit");
+
+    const mask = document.createElement("canvas");
+    const mctx = mask.getContext("2d");
+    const SCALE = 0.32;            // mask pixels per css px: its softness is the slope of the foam
+    const COLS = 10, ROWS = 12;   // cells per photo, to know how much of it is shaved
+    let W = 0, H = 0, cols = 4, rows = 1, pw = 0, ph = 0, unit = 1, blade = 100;
+    let cells = [];
+    let done = [];
+    let dirty = true, queued = false;
+
+    const draw = () => {
+      queued = false;
+      if (!dirty || !W) return;
+      dirty = false;
+      sendMask(mask);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    const refresh = () => { dirty = true; if (!queued) { queued = true; requestAnimationFrame(draw); } };
+
+    /* A frog's face as a finger would draw it: a few thick lines that swell, overshoot and never close neatly.
+       Points are in units of the face's size, from its centre. */
+    const FACES = [
+      { mouth: [[-.86, .1], [-.55, .34], [-.1, .43], [.4, .37], [.84, .06]], look: .06 },
+      { mouth: [[-.82, .26], [-.4, .3], [.05, .27], [.45, .3], [.84, .2]], look: -.08, lid: true },
+      { mouth: [[-.86, .08], [-.5, .33], [0, .41], [.5, .32], [.86, .08]], look: 0, tongue: true },
+      { mouth: [[-.8, .32], [-.35, .3], [.1, .31], [.5, .2], [.84, -.02]], look: .1, lid: true }
+    ];
+    const frog = (ctx, cx, cy, s, i) => {
+      let seed = 7 + i * 13;
+      const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+      rnd(); rnd();
+      const f = FACES[i % FACES.length];
+      const arc = (x, y, rx, ry, from, to, n = 16) => Array.from({ length: n + 1 }, (_, k) => {
+        const a = from + (to - from) * k / n;
+        return [x + Math.cos(a) * rx, y + Math.sin(a) * ry];
       });
-      item.append(btn);
-      grid.append(item);
+      // the outline in one go: up the left cheek, round one eye, across, round the other, down and under the chin
+      const lines = [
+        [[-.62, .72], [-.98, .52], [-1.12, .16], [-1.02, -.16], ...arc(-.56, -.56, .38, .38, Math.PI * .8, Math.PI * 2.12, 12), [0, -.4], ...arc(.56, -.58, .38, .38, Math.PI * .88, Math.PI * 2.2, 12), [1.04, -.16], [1.13, .18], [.97, .55], [.55, .78], [0, .86], [-.5, .8], [-.7, .7]],
+        f.mouth,
+        [[-.13, -.06], [-.11, -.03]], [[.13, -.07], [.15, -.04]]
+      ];
+      [-.56, .56].forEach((x) => {   // the flat pupil of a frog, and a sleepy lid
+        lines.push([[x - .1 + f.look, -.53], [x + f.look, -.52], [x + .1 + f.look, -.53]]);
+        if (f.lid) lines.push([[x - .34, -.68 + rnd() * .04], [x, -.71], [x + .34, -.67 + rnd() * .04]]);
+      });
+      if (f.tongue) lines.push([[.16, .43], [.15, .6], [.28, .7], [.41, .6], [.4, .38]]);
+      const strokes = lines.map((pts) => {
+        // drift, then a smooth line through the points
+        const p = pts.map(([x, y]) => [cx + (x + rnd() * .035) * s, cy + (y + rnd() * .035) * s]);
+        const path = new Path2D();
+        path.moveTo(...p[0]);
+        for (let k = 1; k < p.length - 1; k++) path.quadraticCurveTo(p[k][0], p[k][1], (p[k][0] + p[k + 1][0]) / 2, (p[k][1] + p[k + 1][1]) / 2);
+        path.lineTo(...p[p.length - 1]);
+        return [path, .9 + rnd() * .28];
+      });
+      ctx.lineCap = ctx.lineJoin = "round";
+      ctx.globalCompositeOperation = "lighter";
+      // green: the lip pushed up beside the finger. red: the groove
+      [["#001a00", [.25, .225, .2, .18, .16, .14]], ["#240000", [.135, .12, .105, .09, .075, .06, .045]]].forEach(([color, widths]) => {
+        ctx.strokeStyle = color;
+        strokes.forEach(([path, swell]) => widths.forEach((w) => { ctx.lineWidth = w * swell * s; ctx.stroke(path); }));
+      });
+      ctx.globalCompositeOperation = "source-over";
+    };
+
+    // Slow graphics get a coarser foam instead of a slow razor
+    let sharp = Math.min(window.devicePixelRatio || 1, 1.5), slow = 0;
+    const resolution = () => {
+      layer.width = Math.round(W * sharp);
+      layer.height = Math.round(H * sharp);
+      gl.viewport(0, 0, layer.width, layer.height);
+    };
+    const pace = (ms) => {
+      if (ms > 45 && ++slow > 4 && sharp > .7) { slow = 0; sharp = Math.max(.7, sharp * .7); resolution(); refresh(); }
+    };
+
+    const layout = () => {
+      const r = wall.getBoundingClientRect();
+      if (!r.width || (Math.abs(r.width - W) < 1 && Math.abs(r.height - H) < 1)) return;
+      const kept = W ? done.slice() : [];
+      W = r.width;
+      H = r.height;
+      cols = getComputedStyle(list).gridTemplateColumns.split(" ").length;
+      rows = Math.ceil(gallery.length / cols);
+      pw = W / cols;
+      ph = H / rows;
+      unit = Math.min(1, Math.max(.5, ph / 560));
+      blade = ph * .27;
+      wall.style.setProperty("--razor", `${blade * 1.1}px`);
+      resolution();
+      gl.uniform2f(uSize, W, H);
+      gl.uniform1f(uUnit, unit);
+      mask.width = Math.round(W * SCALE);
+      mask.height = Math.round(H * SCALE);
+      const art = document.createElement("canvas");
+      art.width = Math.round(W);
+      art.height = Math.round(H);
+      const actx = art.getContext("2d");
+      actx.fillStyle = "#000";
+      actx.fillRect(0, 0, W, H);
+      gallery.forEach((_, i) => frog(actx, pw * (i % cols + .5), ph * (Math.floor(i / cols) + .49), Math.min(pw * .335, ph * .3), i));
+      sendDraw(art);
+      cover();
+      kept.forEach((d, i) => { if (d) clearPhoto(i, 1); });
+      refresh();
+    };
+    const list_ = () => wall.querySelector("[data-gallery]");
+
+    const cover = () => {
+      mctx.fillStyle = "#000";
+      mctx.globalAlpha = 1;
+      mctx.fillRect(0, 0, mask.width, mask.height);
+      cells = gallery.map(() => new Uint8Array(COLS * ROWS));
+      done = gallery.map(() => false);
+      wall.classList.add("is-foamy");
+      allBtn.textContent = "Rapar tudo";
+      bar.classList.remove("is-done");
+    };
+    const clearPhoto = (i, amount) => {
+      mctx.globalAlpha = amount;
+      mctx.fillStyle = "#fff";
+      const x = i % cols, y = Math.floor(i / cols);
+      mctx.fillRect(Math.floor(x * pw * SCALE), Math.floor(y * ph * SCALE), Math.ceil(pw * SCALE) + 1, Math.ceil(ph * SCALE) + 1);
+      mctx.globalAlpha = 1;
+      done[i] = true;
+      if (done.every(Boolean)) {
+        wall.classList.remove("is-foamy");
+        allBtn.textContent = "Pôr espuma outra vez";
+        bar.classList.add("is-done");
+        hideRazor();
+      }
+    };
+    // what is left of a nearly finished photo melts away
+    const melt = (i) => {
+      if (done[i]) return;
+      let n = 0;
+      const step = () => {
+        clearPhoto(i, calm.matches ? 1 : .09);
+        refresh();
+        if (++n < 40 && !calm.matches) requestAnimationFrame(step); else { clearPhoto(i, 1); refresh(); }
+      };
+      step();
+    };
+
+    /* One stroke of the blade from a to b */
+    const shave = (a, b) => {
+      mctx.strokeStyle = "#fff";
+      mctx.lineCap = "round";
+      [[1, .3], [.95, .5], [.9, 1]].forEach(([w, alpha]) => {
+        mctx.globalAlpha = alpha;
+        mctx.lineWidth = blade * w * SCALE;
+        mctx.beginPath();
+        mctx.moveTo(a[0] * SCALE, a[1] * SCALE);
+        mctx.lineTo(b[0] * SCALE + .01, b[1] * SCALE);
+        mctx.stroke();
+      });
+      mctx.globalAlpha = 1;
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]), steps = Math.max(1, Math.ceil(len / (blade * .3))), r = blade * .45;
+      for (let k = 0; k <= steps; k++) {
+        const x = a[0] + (b[0] - a[0]) * k / steps, y = a[1] + (b[1] - a[1]) * k / steps;
+        gallery.forEach((_, i) => {
+          if (done[i]) return;
+          const px = (i % cols) * pw, py = Math.floor(i / cols) * ph, cw = pw / COLS, ch = ph / ROWS;
+          if (x < px - r || x > px + pw + r || y < py - r || y > py + ph + r) return;
+          for (let cy = Math.max(0, Math.floor((y - r - py) / ch)); cy <= Math.min(ROWS - 1, Math.floor((y + r - py) / ch)); cy++)
+            for (let cx = Math.max(0, Math.floor((x - r - px) / cw)); cx <= Math.min(COLS - 1, Math.floor((x + r - px) / cw)); cx++)
+              if (Math.hypot(px + (cx + .5) * cw - x, py + (cy + .5) * ch - y) < r) cells[i][cy * COLS + cx] = 1;
+          if (cells[i].reduce((s, v) => s + v, 0) > COLS * ROWS * .72) melt(i);
+        });
+      }
+      refresh();
+    };
+
+    /* The razor is pulled by its handle, so the handle points where it is going */
+    let angle = 0, turned = false;
+    const showRazor = (p, dx, dy, quick) => {
+      if (Math.hypot(dx, dy) > 1.5) {
+        const want = Math.atan2(-dx, dy);
+        let d = want - angle;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        angle += d * (quick || !turned ? 1 : Math.min(1, Math.hypot(dx, dy) / 60));
+        turned = true;
+      }
+      const w = blade * 1.1;
+      razor.style.transform = `translate(${p[0] - w / 2}px, ${p[1] - w * 2.25 * .118}px) rotate(${angle}rad)`;
+      razor.classList.add("is-on");
+    };
+    const hideRazor = () => { razor.classList.remove("is-on"); turned = false; };
+
+    let auto = 0;       // running automatic pass, 0 when the visitor has the razor
+    const along = (points, speed, id) => new Promise((ok) => {
+      let k = 0, at = points[0].slice(), last = performance.now();
+      const step = (now) => {
+        if (id !== auto) return ok(false);
+        pace(now - last);
+        let left = Math.min(150, now - last) * speed;
+        last = now;
+        const from = at.slice();
+        while (left > 0 && k < points.length - 1) {
+          const to = points[k + 1], d = Math.hypot(to[0] - at[0], to[1] - at[1]), go = Math.min(d, left), prev = at.slice();
+          if (d > 0) at = [at[0] + (to[0] - at[0]) * go / d, at[1] + (to[1] - at[1]) * go / d];
+          shave(prev, at);
+          left -= go || .001;
+          if (go >= d) k++;
+        }
+        showRazor(at, at[0] - from[0], at[1] - from[1]);
+        if (k >= points.length - 1) return ok(true);
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
     });
 
-    if (box) {
-      box.querySelector("[data-lightbox-close]").addEventListener("click", () => box.close());
-      // a click on the dark backdrop closes it too
-      box.addEventListener("click", (e) => { if (e.target === box) box.close(); });
+    /* Arrival: one pass along the eyes, row by row */
+    const firstPass = async () => {
+      const id = ++auto;
+      for (let r = 0; r < rows; r++) {
+        const y = ph * (r + .385), pts = [];
+        for (let k = 0; k <= 24; k++) pts.push([-blade + (W + blade * 2) * k / 24, y + Math.sin(k * .9 + r) * ph * .012]);
+        if (r % 2) pts.reverse();
+        if (calm.matches) { for (let k = 1; k < pts.length; k++) shave(pts[k - 1], pts[k]); continue; }
+        turned = false;
+        if (!await along(pts, W / 1500, id)) return;
+      }
+      hideRazor();
+      if (id === auto) auto = 0;
+    };
+    /* Finish one photo: down and up in vertical strokes */
+    const finish = async (i) => {
+      if (done[i]) return;
+      if (calm.matches) return melt(i);
+      const id = ++auto, x0 = (i % cols) * pw, y0 = Math.floor(i / cols) * ph, n = Math.ceil(pw / (blade * .8)), pts = [];
+      for (let k = 0; k < n; k++) {
+        const x = x0 + pw * (k + .5) / n, ends = [[x, y0 + blade * .1], [x, y0 + ph - blade * .1]];
+        pts.push(...(k % 2 ? ends.reverse() : ends));
+      }
+      const ok = await along(pts, ph * n / 900, id);
+      if (!ok) return;
+      melt(i);
+      hideRazor();
+      auto = 0;
+    };
+
+    const where = (e) => { const r = wall.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    let last = null, down = null;
+    wall.addEventListener("pointermove", (e) => {
+      const p = where(e);
+      if (done.every(Boolean)) return;
+      if (e.pointerType !== "mouse" && !down) return;
+      auto = 0;
+      if (last) {
+        shave(last, p);
+        showRazor(p, p[0] - last[0], p[1] - last[1]);
+      }
+      last = p;
+    });
+    wall.addEventListener("pointerdown", (e) => { down = where(e); if (e.pointerType !== "mouse") last = down; });
+    const lift = (e) => { down = null; if (e.pointerType !== "mouse") { last = null; hideRazor(); } };
+    wall.addEventListener("pointerup", lift);
+    wall.addEventListener("pointercancel", lift);
+    wall.addEventListener("pointerleave", () => { last = null; down = null; if (!auto) hideRazor(); });
+    wall.addEventListener("click", (e) => {
+      const p = where(e), i = Math.floor(p[1] / ph) * cols + Math.floor(p[0] / pw);
+      if (i < gallery.length) finish(i);
+    });
+    allBtn.addEventListener("click", async () => {
+      if (done.every(Boolean)) { cover(); refresh(); return firstPass(); }
+      auto = 0;
+      for (let i = 0; i < gallery.length; i++) { if (done[i]) continue; melt(i); if (!calm.matches) await new Promise((ok) => setTimeout(ok, 160)); }
+    });
+    layer.addEventListener("webglcontextlost", () => { layer.hidden = razor.hidden = bar.hidden = true; wall.classList.remove("is-foamy"); });
+
+    const foam = new Image();
+    foam.onload = () => {
+      sendFoam(foam);
+      layer.hidden = razor.hidden = bar.hidden = false;
+      layout();
+      if ("ResizeObserver" in window) new ResizeObserver(layout).observe(wall); else window.addEventListener("resize", layout);
+      if ("IntersectionObserver" in window && !calm.matches) {
+        const io = new IntersectionObserver(([entry]) => {
+          if (!entry.isIntersecting) return;
+          io.disconnect();
+          if (!last) firstPass();
+        }, { threshold: .45 });
+        io.observe(wall);
+      } else {
+        firstPass();
+      }
+    };
+    // fetched only when the gallery is getting close
+    const load = () => {
+      const photos = [...list.querySelectorAll("img")];
+      photos.forEach((img) => { img.loading = "eager"; });
+      const ready = Promise.all(photos.map((img) => (img.decode ? img.decode().catch(() => {}) : null)));
+      Promise.race([ready, new Promise((ok) => setTimeout(ok, 4000))]).then(() => { foam.src = "assets/images/gallery/espuma.webp"; });
+    };
+    if ("IntersectionObserver" in window) {
+      const near = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { near.disconnect(); load(); } }, { rootMargin: "1200px 0px" });
+      near.observe(wall);
+    } else {
+      load();
     }
-  } else if (grid) {
-    grid.closest("section").hidden = true;
   }
 
   /* ---------- Service tabs (WAI-ARIA tabs pattern) ---------- */
