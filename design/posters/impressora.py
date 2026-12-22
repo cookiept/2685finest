@@ -1,5 +1,5 @@
 """The receipt printer that the price list comes out of (Servicos section). Transparent 1800x1000; the page draws the
-paper from the slot down, and the heading and the two buttons on the front."""
+paper from the slot down, and the heading and the print button on the front."""
 from lib import *
 s=start((1,1,1),.5); s.render.resolution_x=1800; s.render.resolution_y=1000; s.render.film_transparent=True; s.render.image_settings.color_mode='RGBA'
 # 1 unit = 200 px: x -4.5..4.5, z -2.5..2.5. The slot is at z = SL.
@@ -26,8 +26,8 @@ W=7.7; N=64; q=[(-W/2,.2),(-W/2,0)]
 for i in range(N): q+=[(-W/2+(i+.5)*W/N,-.085),(-W/2+(i+1)*W/N,0)]
 q+=[(W/2,.2)]; o=poly('bar',q,.03,steel,.006); o.rotation_euler=(math.pi/2-.25,0,0); o.location=(0,-.42,SL+.1)
 for x in(-3.6,3.6): lathe('scr',[(.02,-.02),(.055,-.02),(.055,.01),(.04,.025),(.02,.025)],steel,48,(x,-.46,SL+.24),up,.004)
-# two buttons and a status light
-for x in(-3.42,3.42):
+# the print button and a status light
+for x in(-3.42,):
     lathe('ring',[(.27,-.03),(.36,-.03),(.36,.02),(.34,.04),(.29,.04),(.27,.02)],dark,96,(x,-.36,.12),up,.008); lathe('btn',[(.02,-.03),(.275,-.03),(.275,.045),(.25,.07),(.02,.075)],btn,96,(x,-.36,.12),up,.012)
 lathe('led',[(.02,-.02),(.05,-.02),(.05,.02),(.02,.035)],mat('led',(.25,1,.2),.3,emit=2.2),48,(-3.42,-.36,-.42),up,.004)
 area((-5,-7,7),(0,0,0),3,1250,(1,.98,.95)); area((6,-5,1),(0,0,-1),1.5,300,sy=5); area((0,-7,-3.4),(0,0,-1.4),9,200,sy=.8); area((0,-3,6),(0,0,1),8,260,sy=1)

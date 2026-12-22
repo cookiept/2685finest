@@ -93,7 +93,7 @@
 }
 
 /* ---------- Serviços: the price list comes out of a receipt printer ----------
-   The printer is a render with the heading and two real buttons set on its front.
+   The printer is a render with the heading and a real button set on its front.
    The paper is live HTML that hangs from the slot; .till__slot hides whatever is still inside.
    Everything is sized in cqw, so paper and slot stay aligned: the image is 100 x 55.56cqw, the slot 40.9cqw down. */
 .services { padding-top: clamp(2rem, 3.5vw, 3rem); }
@@ -110,9 +110,6 @@
 .till__btn:hover { background: rgba(255, 255, 255, .55); }
 .till__btn:active { transform: translate(-50%, -50%) scale(.93); }
 .till__btn--print { left: 12cqw; }
-.till__btn--sound { left: 88cqw; }
-.till__btn .off, .till__btn[aria-pressed="false"] .on { display: none; }
-.till__btn[aria-pressed="false"] .off { display: inline; }
 
 .till__slot { position: relative; z-index: 2; margin-top: -14.7cqw; padding-bottom: 3rem; overflow: hidden; pointer-events: none; }
 .till__slot > * { pointer-events: auto; }
