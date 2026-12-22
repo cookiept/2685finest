@@ -43,7 +43,7 @@ python3 -m http.server 8000
 
 Edit `assets/data/news.js`. Each item is one poster in the 3D carousel: the image, its alt text, and the title, text and button shown under it. Keep five or more so the carousel stays full on wide screens.
 
-A poster is any portrait 4:5 image (960×1200) saved in `assets/images/posters/`, for example exported from Canva. The current ones are drawn in `design/posters/posters.html`; `node design/posters/render.js <folder>` (needs Playwright) exports them as PNG, then convert to WebP.
+A poster is any portrait 4:5 image (960×1200) saved in `assets/images/posters/`, for example exported from Canva. The current ones come from the Python scripts in `design/posters/`; see the README there.
 
 ## Updating the gallery
 
@@ -81,7 +81,7 @@ If it is left empty, the form points people to Booksy and the floating button sc
 
 ## Cache
 
-CSS and JS links in `index.html` end in `?v=32`. After changing a CSS or JS file, bump that number so visitors' browsers load the new version instead of a cached one.
+CSS and JS links in `index.html` end in `?v=33`. After changing a CSS or JS file, bump that number so visitors' browsers load the new version instead of a cached one.
 
 ## Deploy
 
