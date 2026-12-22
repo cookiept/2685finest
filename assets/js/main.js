@@ -49,14 +49,6 @@
     openStatus.parentElement.classList.toggle("is-open", open);
   }
 
-  /* ---------- Novidades: card stack of banners, from assets/data/news.js ----------
-     The banners are fanned out like a hand of cards: the active one in front, the others
-     tilted behind it. Arrows, dots, keyboard, a click on a card behind, or dragging the
-     front card all change it. It advances every 5s, pauses while hovered or focused.
-     No autoplay with reduced motion. */
-  const news = Array.isArray(window.SITE_NEWS) ? window.SITE_NEWS : [];
-  const fan = document.querySelector("[data-fan]");
-
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -64,254 +56,193 @@
     return node;
   };
 
-  const ctaLink = (cta, className) => {
-    const link = el("a", className, cta.label);
-    link.href = cta.href;
-    if (/^https?:/.test(cta.href)) { link.target = "_blank"; link.rel = "noopener"; }
-    return link;
-  };
+  /* ---------- Novidades: 3D poster carousel, from assets/data/news.js ----------
+     Coverflow: the front poster is flat, the others turn towards it, in an endless loop.
+     Arrows, dots, keyboard, dragging, or a click on a poster at the side change it.
+     It advances every 5s and waits while hovered, focused or off screen.
+     No autoplay with reduced motion.
+     Effect inspired by Skiper UI's Carousel_003 (skiper-ui.com, by @gurvinder-singh02),
+     written here without React or Swiper. */
+  const news = Array.isArray(window.SITE_NEWS) ? window.SITE_NEWS : [];
+  const flow = document.querySelector("[data-flow]");
 
-  const banner = (item, i) => {
-    const slide = el("article", "banner");
-    slide.setAttribute("role", "group");
-    slide.setAttribute("aria-roledescription", "slide");
-    slide.setAttribute("aria-label", `${i + 1} de ${news.length}`);
-
-    // A finished banner image (made elsewhere) replaces the drawn banner
-    if (item.banner) {
-      slide.classList.add("banner--image");
-      const img = el("img");
-      img.src = item.banner;
-      img.alt = [item.title, item.text].filter(Boolean).join(". ");
-      img.loading = i ? "lazy" : "eager";
-      if (item.cta && item.cta.href) {
-        const link = ctaLink({ href: item.cta.href, label: "" }, "banner__cover-link");
-        link.append(img);
-        slide.append(link);
-      } else {
-        slide.append(img);
-      }
-      return slide;
-    }
-
-    slide.classList.add("banner--" + (item.theme || "green"));
-    const copy = el("div", "banner__copy");
-    const kicker = [item.tag, item.date].filter(Boolean).join(" · ");
-    if (kicker) copy.append(el("p", "banner__kicker", kicker));
-    copy.append(el("h3", "banner__title", item.title));
-    if (item.text) copy.append(el("p", "banner__text", item.text));
-    if (Array.isArray(item.list)) {
-      const list = el("ul", "banner__list");
-      item.list.forEach(([name, value]) => {
-        const row = el("li");
-        row.append(el("span", "", name), el("span", "", value));
-        list.append(row);
-      });
-      copy.append(list);
-    }
-    if (item.cta && item.cta.href) copy.append(ctaLink(item.cta, "btn banner__btn"));
-
-    if (item.image) {
-      const img = el("img", "banner__art");
-      img.src = item.image;
-      img.alt = item.alt || "";
-      img.loading = i ? "lazy" : "eager";
-      img.decoding = "async";
-      slide.append(img);
-    }
-    slide.append(copy);
-
-    // Optional props drawn next to the copy; each theme styles its own
-    const prop = el("div", "banner__prop");
-    prop.setAttribute("aria-hidden", "true");
-
-    // a phone with a WhatsApp-style chat: [["in" | "out", "text"], ...]
-    if (Array.isArray(item.chat)) {
-      const phone = el("div", "banner__phone");
-      item.chat.forEach(([side, text]) => phone.append(el("p", "bubble bubble--" + side, text)));
-      prop.append(phone);
-    }
-    // a ticket stub with a big word or number on it
-    if (item.stub) {
-      prop.append(el("span", "banner__stub-big", item.stub.big));
-      if (item.stub.small) prop.append(el("span", "banner__stub-small", item.stub.small));
-    }
-    // a loyalty card with frog stamps: { total, filled }
-    if (item.stamps) {
-      const card = el("div", "banner__stampcard");
-      for (let n = 0; n < item.stamps.total; n++) {
-        const slot = el("span", n < item.stamps.filled ? "is-stamped" : "");
-        slot.style.setProperty("--r", `${(n * 37) % 30 - 15}deg`);
-        card.append(slot);
-      }
-      prop.append(card);
-    }
-    if (prop.childElementCount) slide.append(prop);
-
-    // a rubber stamp across the art
-    if (item.stamp) {
-      const stamp = el("span", "banner__stamp", item.stamp);
-      stamp.setAttribute("aria-hidden", "true");
-      slide.append(stamp);
-    }
-
-    // Tear-off tabs along the bottom, like a job ad on a lamp post (one already taken)
-    if (item.tabs) {
-      const strip = el("div", "banner__tabs");
-      strip.setAttribute("aria-hidden", "true");
-      for (let t = 0; t < 8; t++) strip.append(el("span", t === 2 ? "is-torn" : "", item.tabs));
-      slide.append(strip);
-    }
-    return slide;
-  };
-
-
-  if (fan && news.length) {
-    const stage = fan.querySelector("[data-fan-stage]");
-    const dotsWrap = fan.querySelector("[data-fan-dots]");
-    const controls = document.querySelector("[data-fan-controls]");
-    const current = controls.querySelector("[data-fan-current]");
-    controls.querySelector("[data-fan-total]").textContent = String(news.length).padStart(2, "0");
-
-    const len = news.length;
+  if (flow && news.length) {
+    const stage = flow.querySelector("[data-flow-stage]");
+    const dotsWrap = flow.querySelector("[data-flow-dots]");
+    const captions = flow.querySelector("[data-flow-captions]");
+    const controls = document.querySelector("[data-flow-controls]");
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const cards = news.map((item, i) => {
-      const card = banner(item, i);
-      card.classList.add("fan__card");
-      const inner = el("div", "fan__inner");
-      inner.append(...card.childNodes);
-      card.append(inner);
+    const len = news.length;
+
+    const slides = news.map((item, i) => {
+      const card = el("div", "flow__card");
+      const img = el("img");
+      img.src = item.poster;
+      img.alt = item.alt || item.title;
+      img.width = 960;
+      img.height = 1200;
+      img.loading = "lazy";
+      img.decoding = "async";
+      card.append(img);
       stage.append(card);
-      return card;
-    });
 
-    const dots = cards.map((_, i) => {
-      const dot = el("button", "fan__dot");
+      const caption = el("div", "flow__caption");
+      caption.append(el("h3", "h3", item.title));
+      if (item.text) caption.append(el("p", "", item.text));
+      let link = null;
+      if (item.cta && item.cta.href) {
+        link = el("a", "btn btn--primary", item.cta.label);
+        link.href = item.cta.href;
+        if (/^https?:/.test(item.cta.href)) { link.target = "_blank"; link.rel = "noopener"; }
+        caption.append(link);
+      }
+      captions.append(caption);
+
+      const dot = el("button", "flow__dot");
       dot.type = "button";
-      dot.setAttribute("aria-label", `Ver novidade ${i + 1}: ${news[i].title}`);
-      dot.addEventListener("click", () => { restartAuto(); setActive(i); });
+      dot.setAttribute("aria-label", `Ver cartaz ${i + 1} de ${len}: ${item.title}`);
+      dot.addEventListener("click", () => go(target + offset(i, target)));
       dotsWrap.append(dot);
-      return dot;
+      return { card, caption, dot, link };
     });
-
-    // Fan geometry (same idea as a CardStack: spacing from overlap, angle per step, depth)
-    const OVERLAP = 0.5;
-    const STEP_DEG = 9;
-    const DEPTH = 140;
-    const TILT_X = 10;
-    const LIFT = 18;
-    const MAX_OFFSET = 2;
 
     const wrap = (n) => ((n % len) + len) % len;
-    const signedOffset = (i, a) => {
-      const raw = i - a;
-      if (len <= 1) return raw;
-      const alt = raw > 0 ? raw - len : raw + len;
-      return Math.abs(alt) < Math.abs(raw) ? alt : raw;
+    // Shortest way from position `from` to slide i, going round the loop
+    const offset = (i, from) => {
+      const d = wrap(i - from);
+      return d > len / 2 ? d - len : d;
     };
 
-    let active = 0;
-    let dragX = 0;
+    let pos = 0;       // where the carousel is now (fractions while it moves)
+    let target = 0;    // where it is heading
+    let frame = 0;
+    let prevTime = 0;
 
-    const layout = () => {
-      const w = cards[0].offsetWidth;
-      const spacing = Math.max(10, Math.round(w * (1 - OVERLAP)));
-      cards.forEach((card, i) => {
-        const off = signedOffset(i, active);
-        const abs = Math.abs(off);
-        const isActive = off === 0;
-        const x = off * spacing + (isActive ? dragX : 0);
-        const y = abs * 12 - (isActive ? LIFT : 0);
-        const rotZ = off * STEP_DEG + (isActive ? dragX / 40 : 0);
-        const scale = isActive ? 1.02 : 0.92;
-        card.style.transform =
-          `translateX(-50%) translate3d(${x}px, ${y}px, ${-abs * DEPTH}px) ` +
-          `rotateZ(${rotZ}deg) rotateX(${isActive ? 0 : TILT_X}deg) scale(${scale})`;
-        card.style.zIndex = String(100 - abs);
-        card.classList.toggle("is-active", isActive);
-        card.classList.toggle("is-hidden", abs > MAX_OFFSET);
-        card.inert = !isActive;
-        card.setAttribute("aria-hidden", isActive ? "false" : "true");
+    const place = () => {
+      const width = slides[0].card.offsetWidth;
+      slides.forEach(({ card }, i) => {
+        const o = offset(i, pos);
+        const far = Math.abs(o);
+        const side = Math.sign(o);
+        const turn = Math.min(far, 1) * 40 + Math.max(far - 1, 0) * 10;
+        const x = side * (Math.min(far, 1) * 0.92 + Math.max(far - 1, 0) * 0.72) * width;
+        card.style.transform = `translate3d(${x.toFixed(2)}px, 0, ${(-110 * far).toFixed(2)}px) rotateY(${(-side * turn).toFixed(2)}deg)`;
+        card.style.zIndex = String(100 - Math.round(far * 10));
+        card.style.opacity = String(Math.max(0, Math.min(1, (Math.min(len / 2, 3.4) - far) * 3)));
+        card.style.setProperty("--shade", Math.min(far, 1).toFixed(3));
+        card.style.setProperty("--from", side < 0 ? "90deg" : "270deg");
       });
-      dots.forEach((d, n) => d.setAttribute("aria-current", n === active ? "true" : "false"));
-      current.textContent = String(active + 1).padStart(2, "0");
     };
 
-    const setActive = (i) => { active = wrap(i); layout(); };
-    const next = () => setActive(active + 1);
-    const prev = () => setActive(active - 1);
+    const mark = () => {
+      const active = wrap(Math.round(target));
+      slides.forEach(({ card, caption, dot }, i) => {
+        caption.classList.toggle("is-active", i === active);
+        card.setAttribute("aria-hidden", i === active ? "false" : "true");
+        dot.setAttribute("aria-current", i === active ? "true" : "false");
+      });
+    };
 
-    // Clicking a card behind brings it to the front
-    stage.addEventListener("click", (e) => {
-      const card = e.target.closest(".fan__card");
-      if (!card || card.classList.contains("is-active")) return;
+    const glide = (time) => {
+      const dt = Math.max(0, Math.min((time - prevTime) / 1000, 1 / 20));
+      prevTime = time;
+      pos += (target - pos) * (1 - Math.exp(-7 * dt));
+      if (Math.abs(target - pos) < 0.001) pos = target;
+      place();
+      frame = pos === target ? 0 : requestAnimationFrame(glide);
+    };
+
+    const settle = () => {
+      if (reduceMotion) { pos = target; place(); return; }
+      if (frame) return;
+      prevTime = performance.now();
+      frame = requestAnimationFrame(glide);
+    };
+
+    const go = (n) => {
+      target = Math.round(n);
+      mark();
+      settle();
       restartAuto();
-      setActive(cards.indexOf(card));
-    });
+    };
 
-    controls.querySelector("[data-fan-prev]").addEventListener("click", () => { restartAuto(); prev(); });
-    controls.querySelector("[data-fan-next]").addEventListener("click", () => { restartAuto(); next(); });
+    controls.querySelector("[data-flow-prev]").addEventListener("click", () => go(target - 1));
+    controls.querySelector("[data-flow-next]").addEventListener("click", () => go(target + 1));
     stage.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowLeft") { e.preventDefault(); restartAuto(); prev(); }
-      if (e.key === "ArrowRight") { e.preventDefault(); restartAuto(); next(); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); go(target - 1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); go(target + 1); }
     });
 
-    // Drag / swipe the front card
-    let start = null;
+    // Drag or swipe; a press without movement is a click on that poster
+    let drag = null;
     stage.addEventListener("pointerdown", (e) => {
-      const card = e.target.closest(".fan__card.is-active");
-      if (!card || e.button !== 0) return;
-      start = { x: e.clientX, t: performance.now(), card, moved: false };
+      if (e.button !== 0) return;
+      const card = e.target.closest(".flow__card");
+      drag = { id: e.pointerId, x: e.clientX, from: pos, lastX: e.clientX, lastT: performance.now(), speed: 0, moved: false, card };
     });
     window.addEventListener("pointermove", (e) => {
-      if (!start) return;
-      const dx = e.clientX - start.x;
-      if (!start.moved && Math.abs(dx) < 6) return;
-      if (!start.moved) { start.moved = true; start.card.setPointerCapture?.(e.pointerId); stage.classList.add("is-dragging"); restartAuto(); }
-      dragX = dx * 0.85;
-      layout();
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 6) return;
+        drag.moved = true;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        drag.from = pos;
+        stage.classList.add("is-dragging");
+      }
+      const now = performance.now();
+      const step = (e.clientX - drag.lastX) / Math.max(1, now - drag.lastT);
+      drag.speed = drag.speed * 0.6 + step * 0.4;   // px per ms
+      drag.lastX = e.clientX;
+      drag.lastT = now;
+      pos = drag.from - dx / (slides[0].card.offsetWidth * 0.92);
+      place();
     });
-    const endDrag = (e) => {
-      if (!start) return;
-      const { moved, x, t, card } = start;
-      start = null;
+    const release = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const { moved, card, from, lastT } = drag;
+      const speed = performance.now() - lastT > 80 ? 0 : drag.speed;
+      drag = null;
       stage.classList.remove("is-dragging");
-      if (!moved) return;
-      const travel = e.clientX - x;
-      const velocity = travel / Math.max(1, performance.now() - t); // px per ms
-      const threshold = Math.min(140, card.offsetWidth * 0.22);
-      dragX = 0;
-      if (travel > threshold || velocity > 0.65) prev();
-      else if (travel < -threshold || velocity < -0.65) next();
-      else layout();
-      // a drag is not a click on the button inside the card
-      card.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); }, { capture: true, once: true });
+      if (moved) {
+        const flick = Math.max(-1, Math.min(1, speed * 0.9));
+        const start = Math.round(from);
+        go(Math.max(start - 3, Math.min(start + 3, Math.round(pos - flick))));
+      } else if (card && e.type === "pointerup") {
+        const i = slides.findIndex((s) => s.card === card);
+        const away = offset(i, target);
+        if (away) go(target + away);
+        else if (slides[i].link) slides[i].link.click();   // the front poster opens its link
+      }
     };
-    window.addEventListener("pointerup", endDrag);
-    window.addEventListener("pointercancel", endDrag);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
 
-    // Autoplay every 5s on every screen. Paused while hovered or focused; any manual
-    // change restarts the 5s count so the card someone picked stays a moment.
-    const canAuto = len > 1 && !reduceMotion;
+    // Autoplay: any manual change restarts the 5s
     let timer = 0;
-    let hovering = false;
+    let waiting = false;
+    let onScreen = true;
     function restartAuto() {
       clearInterval(timer);
-      if (!canAuto) return;
-      timer = setInterval(() => { if (!hovering && !start && !document.hidden) next(); }, 5000);
+      if (len < 2 || reduceMotion) return;
+      timer = setInterval(() => { if (!waiting && onScreen && !drag && !document.hidden) go(target + 1); }, 5000);
     }
-    fan.addEventListener("mouseenter", () => { hovering = true; });
-    fan.addEventListener("mouseleave", () => { hovering = false; });
-    fan.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) hovering = true; });
-    fan.addEventListener("focusout", () => { hovering = false; });
+    flow.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") waiting = true; });
+    flow.addEventListener("pointerleave", () => { waiting = false; });
+    flow.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) waiting = true; });
+    flow.addEventListener("focusout", () => { waiting = false; });
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; }).observe(stage);
+    }
 
     if (len < 2) { controls.hidden = true; dotsWrap.hidden = true; }
-    window.addEventListener("resize", layout);
-    layout();
-    requestAnimationFrame(() => fan.classList.add("is-ready")); // enable transitions after first layout
+    window.addEventListener("resize", place);
+    place();
+    mark();
     restartAuto();
-  } else if (fan) {
-    fan.closest("section").hidden = true;
+  } else if (flow) {
+    flow.closest("section").hidden = true;
   }
 
   /* ---------- Galeria: photo grid, from assets/data/gallery.js ----------

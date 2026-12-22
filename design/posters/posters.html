@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-PT"><head><meta charset="utf-8"><title>Cartazes das Novidades</title>
+<!-- Source of assets/images/posters/*.webp. Each .p is one 960x1200 poster. See render.js. -->
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@600;700&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--forest:#3b5236;--wall:#4d6747;--sage:#b7c7ad;--moss:#e4eae1;--cream:#f6efdc;--ink:#1c271b;--crown:#ee8a2c;--red:#d92b20}
+*{box-sizing:border-box;margin:0}
+body{display:flex;flex-wrap:wrap;gap:40px;padding:40px;background:#999}
+.p{position:relative;width:960px;height:1200px;overflow:hidden;isolation:isolate;font-family:Manrope,sans-serif}
+.p::after{content:"";position:absolute;inset:0;z-index:50;pointer-events:none;opacity:.16;mix-blend-mode:soft-light;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E")}
+.p>*{position:absolute}
+.big{font-family:Antonio,sans-serif;font-weight:700;text-transform:uppercase;line-height:1;white-space:nowrap;transform-origin:0 0}
+.s{font-size:30px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+img{display:block}
+
+/* 1 */
+#recrutamento{background:var(--cream);color:var(--forest)}
+#recrutamento .sun{width:760px;height:760px;border-radius:50%;background:var(--crown);left:250px;top:500px}
+/* 2 */
+#avaliacoes{background:var(--wall);color:var(--cream)}
+/* 3 */
+#tonik{background:var(--forest);color:var(--cream)}
+#tonik .top{inset:0 0 50% 0;background:var(--red)}
+/* 4 */
+#hot-towel{background:var(--ink);color:var(--cream)}
+/* 5 */
+#domicilio{background:var(--moss);color:var(--forest)}
+/* 6 */
+#fidelizacao{background:var(--cream)}
+#fidelizacao .t{width:240px;height:240px}
+/* 7 */
+#principe{background:var(--cream);color:var(--forest)}
+#principe .half{left:96px;width:768px;height:504px;overflow:hidden}
+</style></head><body>
+
+<section class="p" id="recrutamento">
+  <div class="sun"></div>
+  <div class="big fit" data-w="848" style="left:56px;top:40px">Procura-se</div>
+  <div class="big fit" data-w="848" style="left:56px;top:276px">Barbeiro</div>
+  <img src="../../assets/images/brand/frog-cv.webp" style="height:760px;left:262px;bottom:-30px">
+  <p class="s" style="left:56px;top:640px;width:230px">Mão firme.<br>Fades em dia.<br>Bom feitio.</p>
+  <img src="../../assets/images/brand/logo-dark.webp" style="left:56px;bottom:56px;width:130px">
+</section>
+
+<section class="p" id="avaliacoes">
+  <div class="big fit" data-w="900" data-sy="1.0" style="left:30px;top:180px">5,0</div>
+  <img src="../../assets/images/plants/ivy-arch.webp" style="width:1260px;left:-372px;top:-20px;clip-path:polygon(0 0,100% 0,100% 100%,40% 100%,40% 23%,0 23%);filter:drop-shadow(0 22px 18px rgba(20,30,18,.45))">
+  <svg style="left:56px;bottom:62px" width="420" height="76" viewBox="0 0 420 76" fill="#ee8a2c"><g id="st"></g></svg>
+  <p class="s" style="right:56px;bottom:62px;text-align:right">Dito por quem<br>já se sentou na cadeira.</p>
+</section>
+
+<section class="p" id="tonik">
+  <div class="top"></div>
+  <div class="big fit" data-w="848" style="left:56px;top:44px">Treina</div>
+  <div class="big fit" data-w="848" style="left:56px;bottom:44px">Corta</div>
+  <img src="../../assets/images/brand/frog-gym.webp" style="width:900px;left:30px;top:262px;filter:drop-shadow(0 26px 20px rgba(0,0,0,.35))">
+</section>
+
+<section class="p" id="hot-towel">
+  <canvas width="960" height="1200" style="inset:0"></canvas>
+  <div class="big fit" data-w="560" style="left:56px;bottom:52px;color:var(--crown)">Towel</div>
+  <img src="../../assets/images/brand/frog-cigar.webp" style="width:310px;right:22px;bottom:-14px;filter:drop-shadow(0 20px 24px rgba(0,0,0,.5))">
+</section>
+
+<section class="p" id="domicilio">
+  <svg width="960" height="1200" viewBox="0 0 960 1200" style="inset:0">
+    <rect width="960" height="1200" fill="#c9d6c1"/>
+    <path d="M700-20C660 130 800 210 770 340S880 520 980 540V-20z" fill="#7f9a78"/>
+    <g fill="#4d6747"><path d="M90 70h190v120H90zM366 478h120v112H366z"/></g>
+    <circle cx="560" cy="330" r="74" fill="#4d6747"/>
+    <g fill="none" stroke="#f6efdc" stroke-linecap="round">
+      <g stroke-width="34"><path d="M-20 250C200 220 330 260 470 180S640 40 640-20"/><path d="M-20 640C180 600 300 660 520 640S800 560 980 640"/><path d="M200-20C230 200 160 380 220 760"/></g>
+      <g stroke-width="16"><path d="M470 180C440 330 540 480 520 640"/><path d="M210 400C330 370 420 420 480 400"/><path d="M-20 440L200 430"/><path d="M340 215C330 300 350 340 345 395"/><path d="M640 640C660 540 700 470 690 420S600 260 560 90"/><path d="M60 620V260"/><path d="M340 400V640"/></g>
+    </g>
+    <path d="M206 232C290 236 380 232 470 180C440 330 540 480 520 640C600 638 690 615 772 606" fill="none" stroke="#ee8a2c" stroke-width="16" stroke-linecap="round" stroke-dasharray="2 30"/>
+    <g transform="translate(772 606)"><path d="M0 0C-40-66-92-96-92-160a92 92 0 0 1 184 0C92-96 40-66 0 0z" fill="#ee8a2c"/><path d="M-46-150L0-196 46-150V-108H-46z" fill="#f6efdc"/><path d="M-12-108v-30h24v30z" fill="#ee8a2c"/></g>
+    <g transform="translate(206 232)"><path d="M0 0C-52-84-118-122-118-0" fill="none"/><circle r="122" fill="#3b5236"/><circle r="122" fill="none" stroke="#f6efdc" stroke-width="12"/></g>
+    <path d="M0 700H960V1200H0z" fill="#3b5236"/>
+  </svg>
+  <div style="left:90px;top:116px;width:232px;height:232px;border-radius:50%;overflow:hidden"><img src="../../assets/images/brand/frog-standing.webp" style="width:250px;margin:14px 0 0 -8px"></div>
+  <div class="big fit" data-w="500" style="left:56px;top:752px;color:var(--cream)">Vamos</div>
+  <div class="big" style="left:52px;top:962px;font-size:204px;line-height:1;color:var(--crown)">até ti</div>
+  <p class="s" style="right:56px;top:746px;text-align:right;color:var(--cream)">Cortes ao<br>domicílio.</p>
+</section>
+
+<section class="p" id="fidelizacao"></section>
+
+<section class="p" id="principe">
+  <svg width="960" height="1200" viewBox="0 0 960 1200" style="inset:0">
+    <defs><pattern id="stripe" width="96" height="96" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><rect width="96" height="96" fill="#4d6747"/><rect width="48" height="96" fill="#3b5236"/></pattern></defs>
+    <rect x="150" y="96" width="660" height="1008" rx="18" fill="url(#stripe)"/>
+    <circle cx="480" cy="600" r="0" fill="#ee8a2c"/>
+  </svg>
+  <div id="up"></div><div id="down"></div>
+</section>
+
+<script>
+const S=[...'12345'].map((_,i)=>`<path transform="translate(${i*84} 0) scale(3)" d="M12.5 1l3.6 7.4 8 1.1-5.8 5.7 1.4 8.1-7.2-3.9-7.2 3.9 1.4-8.1L.9 9.5l8-1.1z"/>`).join('');
+document.getElementById('st').innerHTML=S;
+
+// Bauhaus tiles, 4 x 5
+const c={f:'#3b5236',w:'#4d6747',s:'#b7c7ad',c:'#f6efdc',o:'#ee8a2c',i:'#1c271b'};
+const svg=(bg,b)=>`<svg width="240" height="240" viewBox="0 0 240 240"><rect width="241" height="241" fill="${c[bg]}"/>${b}</svg>`;
+const frog=(bg,fl)=>`<div style="position:relative;overflow:hidden;width:240px;height:240px;background:${c[bg]}"><img src="../../assets/images/brand/frog-standing.webp" style="position:absolute;width:250px;top:10px;left:-5px;${fl?'transform:scaleX(-1)':''}"></div>`;
+const crown=(f)=>`<path d="M36 182V74l44 46 40-72 40 72 44-46v108z" fill="${c[f]}"/>`;
+const comb=(f)=>`<path d="M30 52h180v52H30z" fill="${c[f]}"/>`+[...Array(9)].map((_,i)=>`<rect x="${30+i*20.8}" y="96" width="12" height="96" fill="${c[f]}"/>`).join('');
+const pole=(a,b)=>`<g><clipPath id="pc${a}${b}"><rect x="72" y="0" width="96" height="240"/></clipPath><g clip-path="url(#pc${a}${b})"><rect width="240" height="240" fill="${c[a]}"/>${[-1,0,1,2,3].map(i=>`<path d="M60 ${i*80+60}L180 ${i*80-20}V${i*80+20}L60 ${i*80+100}z" fill="${c[b]}"/>`).join('')}</g></g>`;
+const sc=(f,bg)=>`<g fill="none" stroke="${c[f]}" stroke-width="18"><circle cx="70" cy="176" r="30"/><circle cx="170" cy="176" r="30"/></g><path d="M84 146L150 26l18 10L104 160zM156 146L90 26 72 36l64 124z" fill="${c[f]}"/><circle cx="120" cy="96" r="6" fill="${c[bg]}"/>`;
+const leaf=(f)=>`<path d="M0 240C0 90 90 0 240 0 240 150 150 240 0 240z" fill="${c[f]}"/>`;
+const word=(t,bg,f,n)=>`<div style="width:${240*n}px;height:240px;background:${c[bg]};color:${c[f]};position:relative"><span class="big tile" data-w="${240*n-48}" style="position:absolute;left:24px;top:0">${t}</span></div>`;
+const T=[
+ [0,0,frog('o')],[1,0,svg('f',leaf('s'))],[2,0,svg('s',sc('f','s'))],[3,0,frog('c',1)],
+ [0,1,word('Quem','f','c',2)],[2,1,frog('w')],[3,1,svg('c',crown('o'))],
+ [0,2,svg('s',pole('c','f'))],[1,2,word('volta','o','i',3)],
+ [0,3,frog('c')],[1,3,svg('w',comb('c'))],[2,3,svg('f',leaf('o'))],[3,3,frog('s',1)],
+ [0,4,word('ganha','f','c',3)],[3,4,svg('o',crown('c'))]];
+document.getElementById('fidelizacao').innerHTML=T.map(([x,y,h])=>`<div style="left:${x*240}px;top:${y*240}px">${h}</div>`).join('');
+
+// Playing card: the prince and his twin
+const half=`<div style="position:absolute;left:0;top:0;width:960px;height:1200px;clip-path:polygon(150px 96px,810px 96px,810px 500px,150px 700px)">
+ <div style="position:absolute;left:226px;top:152px;width:508px;height:508px;border-radius:50%;background:#ee8a2c"></div>
+ <img src="../../assets/images/brand/frog-standing.webp" style="position:absolute;height:1080px;left:226px;top:118px"></div>
+ <div style="position:absolute;left:34px;top:80px;width:92px;text-align:center"><div class="big" style="font-size:128px;line-height:1.1">P</div>
+ <svg width="84" height="84" viewBox="30 40 180 150" style="margin:4px auto 0;display:block">${crown('o')}</svg></div>`;
+for(const [id,r] of [['up',0],['down',180]]){const e=document.getElementById(id);e.style.cssText=`inset:0;transform:rotate(${r}deg)`;e.innerHTML=half}
+document.querySelector('#principe').insertAdjacentHTML('beforeend','<svg width="960" height="1200" viewBox="0 0 960 1200" style="inset:0"><path d="M150 700L810 500" stroke="#f6efdc" stroke-width="14"/><rect x="150" y="96" width="660" height="1008" rx="18" fill="none" stroke="#3b5236" stroke-width="8"/></svg>');
+
+document.fonts.load('700 100px Antonio').then(async()=>{await document.fonts.ready;
+ const m=document.createElement('canvas').getContext('2d');m.font='700 1000px Antonio';
+ const fit=(e,w)=>{const t=e.textContent.toUpperCase(),b=m.measureText(t),iw=b.actualBoundingBoxRight+b.actualBoundingBoxLeft,fs=1000*w/iw;return{t,fs,l:b.actualBoundingBoxLeft*fs/1000,asc:b.actualBoundingBoxAscent*fs/1000,d:b.actualBoundingBoxDescent*fs/1000,fa:b.fontBoundingBoxAscent*fs/1000,fd:b.fontBoundingBoxDescent*fs/1000}};
+ // Set each word to the exact ink width, with the ink box as its own box
+ const ink=(e,w,maxh)=>{const f=fit(e,w);const h=f.asc+f.d;const k=maxh?maxh/h:1;
+  const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('width',w);s.setAttribute('height',h*k);s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.setAttribute('preserveAspectRatio','none');s.style.display='block';s.style.overflow='visible';
+  s.innerHTML=`<text x="${f.l}" y="${f.asc}" font-family="Antonio" font-weight="700" font-size="${f.fs}" fill="currentColor">${f.t}</text>`;e.textContent='';e.appendChild(s);return h*k};
+ document.querySelectorAll('.tile').forEach(e=>{ink(e,+e.dataset.w,192);e.style.top='24px'});
+ document.querySelectorAll('.fit').forEach(e=>{e.dataset.h=ink(e,+e.dataset.w,+e.dataset.h0||0)});
+ // Steam: the word HOT stretched upwards, each row pushed sideways more the higher it goes
+ const cv=document.querySelector('#hot-towel canvas'),x=cv.getContext('2d'),o=document.createElement('canvas');o.width=960;o.height=1200;const y=o.getContext('2d');
+ const f=(()=>{const b=m.measureText('HOT');return{w:b.actualBoundingBoxRight+b.actualBoundingBoxLeft,l:b.actualBoundingBoxLeft,a:b.actualBoundingBoxAscent,d:b.actualBoundingBoxDescent}})();
+ const top=70,bot=860,sx=848/f.w,sy=(bot-top)/(f.a+f.d);
+ y.setTransform(sx,0,0,sy,56+f.l*sx,bot-f.d*sy);y.font='700 1000px Antonio';y.fillStyle='#f6efdc';y.fillText('HOT',0,0);
+ for(let r=0;r<1200;r++){const u=Math.max(0,(bot-160-r)/(bot-160-top)),a=62*u*u;x.globalAlpha=1-Math.pow(u,2.2)*.75;x.drawImage(o,0,r,960,1,Math.sin(r/58)*a+Math.sin(r/23)*a*.12,r,960,1)}
+ document.body.dataset.ready=1});
+</script></body></html>

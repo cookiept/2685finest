@@ -1,86 +1,63 @@
 /* ==========================================================
-   Novidades da casa: the banners in the news card stack
+   Novidades: the posters in the 3D carousel
    Edit this list to update the news on the homepage.
 
-   - theme: how the banner is drawn. Each one is a real object:
-       "hiring"  : a paper job ad with a rubber stamp and tear-off phone tabs
-       "gym"     : a gym chalkboard with the "treino do dia" in chalk
-       "chat"    : a phone with a WhatsApp-style conversation
-       "ticket"  : a paper ticket with a perforated stub
-       "neon"    : a neon sign glowing on a dark brick wall
-       "loyalty" : a kraft loyalty card with frog stamps
-       "green" / "light" / "photo" : plain banners (photo fills the banner)
-   - image: the frog for this banner (assets/images/brand/frog-*.webp), or a photo for "photo".
-   - banner: OPTIONAL. A finished banner image (about 2400x1000) that replaces the drawn one.
-   - cta is optional: { label, href }.
-   Extras, only for the theme that uses them:
-   - stamp: text on the rubber stamp (hiring)
-   - tabs: text on each tear-off tab, usually the phone number (hiring)
-   - list: rows of [name, value] written in chalk (gym)
-   - chat: lines of ["in" | "out", text] shown on the phone (chat)
-   - stub: { big, small } printed on the ticket stub (ticket)
-   - stamps: { total, filled } boxes on the loyalty card (loyalty)
+   - poster: the image, portrait 4:5 (960x1200), in assets/images/posters/.
+             Any finished design works (Canva, Photoshop...). The current ones are
+             drawn in design/posters/posters.html.
+   - alt:    what the poster shows and says, for screen readers.
+   - title, text, cta: shown under the carousel while the poster is in front.
+             cta is optional: { label, href }.
+   Five or more posters keep the carousel full on wide screens.
    ========================================================== */
 window.SITE_NEWS = [
   {
-    tag: "Recrutamento",
-    date: "Sacavém",
-    title: "Estamos a recrutar!",
-    text: "Procuramos barbeiro com mão firme, fades em dia e bom feitio. Traz o teu CV, ou melhor ainda, o teu melhor corte.",
-    theme: "hiring",
-    image: "assets/images/brand/frog-cv.webp",
-    alt: "O sapo da 2685 Finest, de coroa, com o currículo na mão a apontar para ti",
-    stamp: "Vaga aberta",
-    tabs: "927 266 234",
+    poster: "assets/images/posters/recrutamento.webp",
+    alt: "Cartaz: Procura-se barbeiro. O sapo de coroa segura um currículo e aponta para ti",
+    title: "Procura-se barbeiro",
+    text: "Mão firme, fades em dia e bom feitio. Traz o teu CV, ou melhor ainda, o teu melhor corte.",
     cta: { label: "Quero a vaga", href: "#contacto" }
   },
   {
-    tag: "Parceria",
-    date: "Tonik Sacavém",
-    title: "Treina na Tonik. Corta na 2685.",
+    poster: "assets/images/posters/tonik.webp",
+    alt: "Cartaz: Treina, corta. O sapo com a t-shirt da Tonik levanta uma barra de pesos",
+    title: "Treina na Tonik, corta na 2685",
     text: "Somos parceiros do ginásio Tonik Sacavém. Pergunta pelas vantagens na tua próxima visita.",
-    theme: "gym",
-    image: "assets/images/brand/frog-gym.webp",
-    alt: "O sapo da 2685 Finest com a t-shirt da Tonik, a levantar uma barra de pesos",
-    list: [["Agachamento", "4×8"], ["Supino", "3×10"], ["Skinfade", "1× ✓"]],
     cta: { label: "Saber mais", href: "#contacto" }
   },
   {
-    tag: "Novo",
-    date: "Outubro 2026",
-    title: "Site novo. Fala connosco.",
-    text: "Serviços, preços e barbeiros num só sítio, e uma mensagem direta para a barbearia pelo WhatsApp.",
-    theme: "chat",
-    image: "assets/images/brand/frog-lounging.webp",
-    chat: [["in", "Olá! Vi o site novo 👀"], ["out", "Bem-vindo à 2685! 🐸"], ["in", "Têm vaga sábado de manhã?"], ["out", "Temos às 10h. Marcamos?"]],
-    cta: { label: "Falar connosco", href: "#contacto" }
-  },
-  {
-    tag: "Marcações",
-    date: "Booksy",
-    title: "Marca a qualquer hora.",
-    text: "Escolhe o barbeiro, o serviço e a hora em menos de um minuto. Até às 3 da manhã.",
-    theme: "ticket",
-    image: "assets/images/brand/frog-standing.webp",
-    stub: { big: "24/7", small: "Admite 1 sapo" },
-    cta: { label: "Marcar agora", href: "https://booksy.com/pt-pt/1257_2685-finest-barbearia_barbearia_166404_sacavem" }
-  },
-  {
-    tag: "Ritual",
-    date: "Na carta",
+    poster: "assets/images/posters/hot-towel.webp",
+    alt: "Cartaz: Hot Towel. As letras sobem como vapor e o sapo fuma um charuto",
     title: "Hot Towel",
     text: "Toalha quente, navalha e massagem incluída. 11€ sozinha, ou 23€ com skinfade.",
-    theme: "neon",
-    image: "assets/images/brand/frog-cigar.webp",
     cta: { label: "Ver preços", href: "#servicos" }
   },
   {
-    tag: "Clientes da casa",
-    date: "",
-    title: "Quem volta, ganha.",
+    poster: "assets/images/posters/principe.webp",
+    alt: "Cartaz: uma carta de jogar com o sapo de coroa, direito e invertido",
+    title: "Onde os sapos viram príncipes",
+    text: "Entras como estás, sais com coroa. Escolhe o teu barbeiro e senta-te.",
+    cta: { label: "Conhecer os barbeiros", href: "#barbeiros" }
+  },
+  {
+    poster: "assets/images/posters/avaliacoes.webp",
+    alt: "Cartaz: 5,0 em letras gigantes, com hera a cair por cima, e cinco estrelas",
+    title: "5,0 no Booksy",
+    text: "É a nota média de mais de 400 avaliações. Obrigado a quem já se sentou na cadeira.",
+    cta: { label: "Ler avaliações", href: "#avaliacoes" }
+  },
+  {
+    poster: "assets/images/posters/domicilio.webp",
+    alt: "Cartaz: Vamos até ti. Um mapa com o caminho da barbearia até uma casa",
+    title: "Vamos até ti",
+    text: "Também cortamos ao domicílio. Fala connosco para combinar o dia e a morada.",
+    cta: { label: "Falar connosco", href: "#contacto" }
+  },
+  {
+    poster: "assets/images/posters/fidelizacao.webp",
+    alt: "Cartaz: Quem volta, ganha. Mosaico de sapos, coroas, tesouras e pentes",
+    title: "Quem volta, ganha",
     text: "Temos programa de fidelização. Pergunta na tua próxima visita como funciona.",
-    theme: "loyalty",
-    stamps: { total: 8, filled: 5 },
     cta: { label: "Ver horário", href: "#contacto" }
   }
 ];

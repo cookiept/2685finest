@@ -14,17 +14,19 @@ Landing page for **2685 Finest Barbearia** (Sacavém, Loures). Static HTML/CSS/J
 │   │   ├── components.css     # Notice bar, header, buttons, tabs, form…
 │   │   └── sections.css       # Hero, news, about, services, team, photo band, gallery, reviews, contact, footer
 │   ├── data/
-│   │   ├── news.js            # Novidades banners
+│   │   ├── news.js            # Novidades posters
 │   │   └── gallery.js         # Galeria photos and captions
 │   ├── js/
 │   │   ├── config.js          # WhatsApp number, Booksy & Instagram links
-│   │   └── main.js            # Nav, news card stack, tabs, contact form, plant wind
+│   │   └── main.js            # Nav, poster carousel, tabs, contact form, plant wind
 │   └── images/
 │       ├── brand/             # logo-light/dark, frog-standing, frog-lounging, frog-cigar, frog-cv,
 │       │                      # frog-head, sticker-sacavem, favicon-48, apple-touch-icon
+│       ├── posters/           # Novidades posters
 │       ├── plants/            # ivy-basket, ivy-arch, vine, pothos-large, pothos-small (cut-out photos)
 │       ├── team/              # simoes.webp, ricardo.webp
 │       └── gallery/           # interior, exterior, corte-01, corte-02
+├── design/posters/            # Source of the Novidades posters
 └── docs/
     └── design-system.md       # Colours, type, components, mascot rules
 ```
@@ -39,8 +41,9 @@ python3 -m http.server 8000
 
 ## Updating the news ("Novidades")
 
-Edit `assets/data/news.js`. Each item becomes one banner card in the fanned card stack: tag, date, title, text, a frog image, a theme (`green` or `light`) and an optional button.
-To use a banner designed elsewhere (e.g. Canva, about 2400×1000), put the image in `assets/images/` and set `banner: "assets/images/…"` on the item.
+Edit `assets/data/news.js`. Each item is one poster in the 3D carousel: the image, its alt text, and the title, text and button shown under it. Keep five or more so the carousel stays full on wide screens.
+
+A poster is any portrait 4:5 image (960×1200) saved in `assets/images/posters/`, for example exported from Canva. The current ones are drawn in `design/posters/posters.html`; `node design/posters/render.js <folder>` (needs Playwright) exports them as PNG, then convert to WebP.
 
 ## Updating the gallery
 
@@ -78,7 +81,7 @@ If it is left empty, the form points people to Booksy and the floating button sc
 
 ## Cache
 
-CSS and JS links in `index.html` end in `?v=31`. After changing a CSS or JS file, bump that number so visitors' browsers load the new version instead of a cached one.
+CSS and JS links in `index.html` end in `?v=32`. After changing a CSS or JS file, bump that number so visitors' browsers load the new version instead of a cached one.
 
 ## Deploy
 
