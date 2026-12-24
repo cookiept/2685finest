@@ -25,7 +25,7 @@ Landing page for **2685 Finest Barbearia** (Sacavém, Loures). Static HTML/CSS/J
 │       ├── posters/           # Novidades posters
 │       ├── plants/            # ivy-basket, ivy-arch, vine, pothos-large, pothos-small (cut-out photos)
 │       ├── services/          # impressora.webp, the receipt printer over the price list
-│       ├── reviews/           # cabecas.webp, the people in Avaliações
+│       ├── reviews/           # cinco-zero.svg, the 5,0 behind the answers
 │       ├── team/              # simoes.webp, ricardo.webp (photos), bancada-*.webp (the three stations)
 │       └── gallery/           # interior, exterior, the four gallery photos, espuma and lamina (foam and razor)
 ├── design/posters/            # Source of the Novidades posters, barber stations and receipt printer
@@ -49,7 +49,7 @@ A poster is any portrait 4:5 image (960×1200) saved in `assets/images/posters/`
 
 ## Updating the reviews
 
-When the numbers on Booksy change, edit the three buttons in the Avaliações section of `index.html` (the number and `data-count`), and the total in the text beside them, the hero, the meta description and the JSON-LD. The crowd redraws itself with one person per review. Last taken from Booksy: 464 reviews (457 / 6 / 0 / 0 / 1), 30 Nov 2026.
+When the numbers on Booksy change, edit the three buttons in the Avaliações section of `index.html` (the number and `data-count`), and the total in the text beside them, the hero, the meta description and the JSON-LD. The wall of answers rewrites itself with one word per review. Last taken from Booksy: 464 reviews (457 / 6 / 0 / 0 / 1), 30 Nov 2026.
 
 ## Updating the gallery
 
@@ -86,7 +86,7 @@ If it is left empty, the form points people to Booksy and the floating button sc
 
 ## Cache
 
-CSS and JS links in `index.html` end in `?v=38`. After changing a CSS or JS file, bump that number so visitors' browsers load the new version instead of a cached one.
+CSS and JS links in `index.html` end in `?v=39`. After changing a CSS or JS file, bump that number so visitors' browsers load the new version instead of a cached one.
 
 ## Deploy
 

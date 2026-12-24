@@ -14,7 +14,7 @@ One script per poster. Each writes a 960×1200 PNG; convert it to WebP into `ass
 | `bancada.py` | the barbers' stations, `team/bancada-*` (960×1240) | Blender |
 | `impressora.py` | the receipt printer over the price list, `services/impressora` (1800×1000, transparent) | Blender |
 | `lamina.py` | the razor in the gallery, `gallery/lamina` (transparent) | Blender |
-| `cabecas.py`, `cabecas_folha.py` | the people in Avaliações: 13 haircuts from behind, nodding; the second script packs the frames into `reviews/cabecas` | Blender |
+| `cinco_zero.py` | the 5,0 behind the answers in Avaliações, `reviews/cinco-zero.svg` | fontTools |
 | `espuma.py` | the foam in the gallery, `gallery/espuma` (2048×1024, tiles both ways) | Blender |
 
 Needs `pip install bpy numpy scipy pillow contourpy` (Python 3.13 for bpy 5.3) and, for the bandana, Node with Playwright.
