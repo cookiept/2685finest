@@ -47,7 +47,7 @@ Edit `assets/data/news.js`. Each item is one poster in the 3D carousel: the imag
 
 A poster is any portrait 4:5 image (960×1200) saved in `assets/images/posters/`, for example exported from Canva. The current ones come from the Python scripts in `design/posters/`; see the README there.
 
-### Update the reviews
+## Updating the reviews
 
 When the numbers on Booksy change, edit the three buttons in the Avaliações section of `index.html` (the number and `data-count`), and the total in the text beside them, the hero, the meta description and the JSON-LD. The crowd redraws itself with one person per review. Last taken from Booksy: 464 reviews (457 / 6 / 0 / 0 / 1), 30 Nov 2026.
 
