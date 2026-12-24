@@ -14,18 +14,18 @@ One green family only: every green in the interface is a shade or tint of the wa
 | --- | --- | --- |
 | `--paper` | `#ffffff` | Page canvas, cards. |
 | `--fog` | `#f2f4f0` | Alternate sections (Serviços, Avaliações), tab hover. A pale wash of the wall green. |
-| `--moss-wash` | `#e4eae1` | Brand-tinted cards: rating card, news image backgrounds. |
+| `--moss-wash` | `#e4eae1` | Brand-tinted cards: news image backgrounds. |
 | `--cream` | `#f6efdc` | Warm highlight card. Used once ("Há lugar na lagoa?"). |
 | `--ink` | `#151e1b` | Text. A green-tinted near-black, never pure black. |
 | `--graphite` | `#4d4f4c` | Secondary text. |
 | `--border` | `#e0e4dd` | Hairlines for cards, inputs, dividers. |
 | `--forest` | `#3b5236` | The wall green, darker (same hue). Buttons, links, hero title, text on tints. |
-| `--wall` | `#4d6747` | The shop's wall green, sampled from the interior photo. Novidades section, footer, barber cromos, the "Combo da casa" card, the rating card, icons and eyebrows. |
+| `--wall` | `#4d6747` | The shop's wall green, sampled from the interior photo. Novidades section, footer, barber cromos, the "Combo da casa" card, the capes and the big 5,0 in Avaliações, icons and eyebrows. |
 | `--leaf` | `#4d6747` | Success messages. Same as the wall. |
 
 Rules:
 - `--forest` is for actions and the hero title, never for large background blocks.
-- The wall green is the brand's surface colour: the footer and the rating card sit on it with white text. The darkest place is the photo band.
+- The wall green is the brand's surface colour: the footer sits on it with white text. The darkest place is the photo band.
 - Stars are green, not yellow.
 
 ## Typography
@@ -54,6 +54,7 @@ Eyebrows (`.eyebrow`) are 12px, 600, tracked `.14em`, uppercase, in `--wall`.
 - **Serviços (talão)**: the price list is a till receipt that comes out of a receipt printer. The printer is a render (`assets/images/services/impressora.webp`, source `design/posters/impressora.py`) in the wall green, with its paper roll on top, the heading on its front and a real button that prints it again. The paper is live HTML hanging from the slot, sized in `cqw` so both stay aligned; `.till__slot` hides what is still inside. It prints the first time it is seen, line by line, and prints on when "Ver todos os preços" opens. The uneven rhythm comes from `LINES` in main.js. No sound (tried and removed at the client's request). With reduced motion the paper is simply there. Names in Manrope, time and note under the name, prices large in Antonio; Skinfade is printed in reverse with a "★ Mais popular" tag; Space Mono only on the small print ("Preços atualizados a <data>": edit the date in index.html when prices change). The barcode is a comb. No total and no booking button.
 - **Inputs**: hairline border that turns forest on focus. No glow.
 
+- **Avaliações (plateia)**: "Está bom assim?", what the barber asks at the end with the mirror behind your head. One person per Booksy review, seen from behind in a wall-green cape, all looking up at a huge "5,0" in Antonio. They nod when the section arrives and when the mouse passes over them (or on tap). The three buttons are the real counts: "que sim" (5 stars), "quase" (4), "que não" (1); each leaves only its own people in colour, and they answer again: a full nod, half a nod, a shake of the head. Never hide the bad ones and never write a review that isn't on Booksy. The counts live in the buttons in `index.html` (`data-count` and text); the crowd fits itself to any total and width. Heads are renders (13 haircuts, `design/posters/cabecas.py`) drawn on a 2D canvas (`startCrowd` in `main.js`), still at rest. With reduced motion nobody moves until a button is pressed, and then they simply hold the nod. Without JavaScript the text and the score remain.
 - **Galeria (espuma)**: "Sapos a virar príncipes", literally. Four faces edge to edge across the page (2 by 2 on phones), all with the eyes on one line, under one sheet of shaving foam with a frog drawn by finger over each. When it comes into view a safety razor makes one pass along the eyes; the visitor shaves the rest with the mouse or a sideways swipe (vertical swipes still scroll), or clicks a photo to have it finished; a photo that is mostly clean clears itself. "Rapar tudo" does it all and then becomes "Pôr espuma outra vez". Title and subtitle sit at the foot of each photo, under the foam. WebGL in `main.js` (`startFoam`): `espuma.webp` is a rendered, tiling foam texture; edges, finger lines and shadows are lit live. Slow graphics get a coarser foam. Without WebGL the photos are simply shown; with reduced motion the first pass is already done. Only photos of people, from `assets/data/gallery.js` (`eyes` and `zoom` place each face).
 
 ## The frog

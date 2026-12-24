@@ -657,6 +657,243 @@
     }
   }
 
+  /* ---------- Avaliações: one head per review ----------
+     The counts come from the three answer buttons in index.html. Everyone nods when the section arrives and when the
+     mouse passes over them; an answer button leaves only its own people in colour, and they answer again.
+     The heads are renders (design/posters/cabecas.py): one column per haircut, seven rows of nodding and a row of
+     capes, plus a last column where the first haircut turns the head. */
+  const crowd = document.querySelector("[data-crowd]");
+  if (crowd) startCrowd();
+
+  function startCrowd() {
+    const section = crowd.closest("[data-reviews]");
+    const buttons = [...section.querySelectorAll("[data-answer]")];
+    const ctx = crowd.getContext("2d");
+    if (!ctx) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const NODS = 7, TURNS = 5;
+    const CELL = 240, HEAD = 166, CAPE = 230;  // sheet: width of a column, height of a head row and of the cape row under them
+    const FOG = "#f2f4f0";
+    // How often each column of the sheet sits down (fade, taper, buzz, afro, curls, bleached, mullet, bald, grey, kid, lines, bun, ginger)
+    const WEIGHTS = [22, 14, 9, 8, 11, 6, 6, 5, 7, 7, 8, 4, 4];
+
+    // Same people in the same seats on every visit
+    let seed = 2685;
+    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const pick = () => {
+      let n = random() * WEIGHTS.reduce((a, b) => a + b, 0);
+      return WEIGHTS.findIndex((w) => (n -= w) < 0);
+    };
+
+    const count = Object.fromEntries(buttons.map((b) => [b.dataset.answer, Number(b.dataset.count)]));
+    const total = count.sim + count.quase + count.nao;
+    const people = Array.from({ length: total }, () => ({
+      answer: "sim", cut: pick(), flip: random() < .5, dx: random() - .5, dy: random() - .5, tall: random() - .5,
+      ghost: 0, start: -1, strength: 1, rest: 0
+    }));
+    /* The few who didn't say yes get seats where nobody's head is in front of theirs */
+    function placeAnswers(rows) {
+      people.forEach((p) => { p.answer = "sim"; });
+      const clear = (p) => Math.min(1, ...people.filter((q) => q.row < p.row && q.row >= p.row - 2).map((q) => Math.abs(q.x - p.x) / q.size));
+      const seat = (answer, n, from, to) => {
+        for (let i = 0; i < n; i++) {
+          const row = Math.round((from + (to - from) * (n > 1 ? i / (n - 1) : 0)) * rows);
+          const side = ((i * .382 + .3) % 1) * width;       // spread from left to right as well
+          const free = people.filter((p) => p.row === row && p.answer === "sim" && p.x > p.size * .6 && p.x < width - p.size * .6);
+          const best = free.sort((p, q) => (clear(q) - Math.abs(q.x - side) / width * .4) - (clear(p) - Math.abs(p.x - side) / width * .4))[0];
+          if (best) best.answer = answer;
+        }
+      };
+      seat("nao", count.nao, .5, .5);
+      seat("quase", count.quase, .25, .75);
+    }
+
+    let sheets = null;      // [scale, colour sheet, faded sheet], largest first
+    let selected = null, veil = 0;
+    let width = 0, height = 0, ratio = 1, frame = 0;
+
+    /* Rows get smaller towards the back; the number of rows follows from the width */
+    function layout() {
+      const w = section.clientWidth;
+      if (w === width) return;
+      width = w;
+      const front = Math.min(150, Math.max(62, w / 11.5));
+      const shrink = w < 700 ? .955 : .93;
+      const rows = [];
+      let left = total;
+      for (let size = front; left > 0; size *= shrink) {
+        const n = Math.max(1, Math.round(w / (size * .9)));
+        rows.push({ size, n: Math.min(n, left), fits: n });
+        left -= n;
+      }
+      // the last row would be half empty: spread its people over the others
+      const last = rows[rows.length - 1];
+      if (rows.length > 1 && last.n < last.fits * .8) {
+        rows.pop();
+        for (let i = 0; i < last.n; i++) rows[rows.length - 1 - (i % rows.length)].n++;
+      }
+      let foot = 0, index = 0;
+      rows.forEach((row, r) => {
+        // both ends of a row reach the edge, and every other row starts half a seat later
+        const gap = w / (row.n - .35);
+        for (let i = 0; i < row.n; i++) {
+          const p = people[index++];
+          p.row = r;
+          p.size = row.size * (1 + p.tall * .07);
+          p.x = gap * (i + (r % 2 ? .5 : .15)) + p.dx * gap * .1;
+          p.up = foot + p.dy * row.size * .07;
+          p.haze = .42 * Math.pow(r / rows.length, 1.4);
+        }
+        foot += row.size * .47;
+      });
+      placeAnswers(rows.length);
+      const back = rows[rows.length - 1].size;
+      height = Math.ceil(foot - back * .47 + back * 1.2);
+      ratio = Math.min(2, window.devicePixelRatio || 1);
+      crowd.width = Math.round(w * ratio);
+      crowd.height = Math.round(height * ratio);
+      crowd.style.height = height + "px";
+      draw();
+    }
+
+    /* Where a head is at a moment: down = 0..1 of the nod, turn = -1..1 */
+    const NOD = 1150, TURN = 1500;
+    function pose(p, now) {
+      const t = p.start < 0 ? -1 : now - p.start;
+      if (p.answer === "nao") {
+        if (t < 0 || t > TURN) return { turn: p.rest, moving: t >= 0 && t < TURN };
+        const k = t / TURN;
+        return { turn: Math.sin(k * Math.PI * 5) * Math.sin(k * Math.PI) ** .6, moving: true };
+      }
+      const full = p.answer === "quase" ? .38 : 1;
+      if (t < 0 || t > NOD) return { down: p.rest * full, moving: false };
+      const k = t / NOD;                      // a deep nod and a smaller one after it
+      const first = Math.sin(Math.min(1, k / .55) * Math.PI), second = k > .55 ? Math.sin((k - .55) / .45 * Math.PI) * .5 : 0;
+      return { down: Math.max(first, second) * full * p.strength, moving: true };
+    }
+
+    function draw(now = performance.now()) {
+      if (!sheets) return false;
+      let busy = false;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.imageSmoothingQuality = "high";
+      const veiled = selected && selected !== "sim" ? 1 : 0;
+      veil = calm.matches ? veiled : veil + Math.max(-.09, Math.min(.09, veiled - veil));
+      for (let i = people.length - 1; i >= 0; i--) {
+        const p = people[i];
+        // cape green behind the rows, so no daylight shows between two shoulders
+        if (i < people.length - 1 && p.row === people[people.length - 1].row - 1 && people[i + 1].row > p.row) {
+          const top = height - p.up - p.size * .1;
+          for (const [alpha, colour] of [[1, "#3b5834"], [Math.max(veil * .84, .12), FOG]]) {
+            ctx.globalAlpha = alpha; ctx.fillStyle = colour; ctx.fillRect(0, top, width, height - top);
+          }
+          ctx.globalAlpha = 1;
+        }
+        const at = pose(p, now);
+        const waiting = p.start > now;
+        if (at.moving || waiting) busy = true;
+        const goal = selected && p.answer !== selected ? 1 : 0;
+        if (p.ghost !== goal) {
+          p.ghost = calm.matches ? goal : p.ghost + Math.sign(goal - p.ghost) * Math.min(.09, Math.abs(goal - p.ghost));
+          busy = busy || p.ghost !== goal;
+        }
+        const faded = Math.max(p.ghost, selected ? 0 : p.haze);
+        const w = p.size, unit = w / CELL, x = p.x - w / 2, y = height - p.up - w * 1.08;
+        const need = unit * ratio;
+        const sheet = sheets.find((s, n) => n === sheets.length - 1 || sheets[n + 1][0] < need);
+        const k = sheet[0];
+        const part = (image, col, top, tall, at, flip) => {
+          ctx.save();
+          if (flip) { ctx.translate(2 * p.x, 0); ctx.scale(-1, 1); }
+          ctx.drawImage(image, col * CELL * k, top * k, CELL * k, tall * k, x, y + at * unit, w, tall * unit);
+          ctx.restore();
+        };
+        const paint = (image) => {
+          const no = p.answer === "nao";       // always the first haircut, the only one with turned heads
+          const n = no ? Math.round(Math.abs(at.turn) * TURNS) : 0;
+          part(image, no ? 0 : p.cut, NODS * HEAD + 6.5, CAPE - 6.5, HEAD - 5.5, p.flip && !no);
+          if (n) part(image, WEIGHTS.length, (n - 1) * HEAD + 2, HEAD - 2, -2, at.turn < 0);
+          else part(image, no ? 0 : p.cut, (no ? 0 : Math.round(at.down * (NODS - 1))) * HEAD + 2, HEAD - 2, -2, p.flip && !no);
+        };
+        if (faded < 1) paint(sheet[1]);
+        if (faded > 0) { ctx.globalAlpha = faded; paint(sheet[2]); ctx.globalAlpha = 1; }
+      }
+      return busy;
+    }
+
+    const run = () => { if (!frame) frame = requestAnimationFrame(tick); };
+    function tick(now) { frame = 0; if (draw(now)) run(); }
+
+    function answer(p, delay = 0) {
+      const now = performance.now();
+      if (p.start >= 0 && now < p.start + (p.answer === "nao" ? TURN : NOD)) return;
+      p.start = now + delay;
+      p.strength = .7 + Math.random() * .3;
+    }
+
+    /* The question goes round: the front rows answer first */
+    function ask(who) {
+      if (calm.matches) return;
+      const group = people.filter((p) => !who || p.answer === who);
+      group.forEach((p) => {
+        p.start = -1;
+        answer(p, group.length < 12 ? 250 + Math.random() * 250 : p.row * 55 + Math.random() * 420);
+      });
+      run();
+    }
+
+    buttons.forEach((button) => button.addEventListener("click", () => {
+      selected = selected === button.dataset.answer ? null : button.dataset.answer;
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.answer === selected)));
+      if (calm.matches) people.forEach((p) => { p.rest = selected === p.answer ? .7 : 0; });
+      ask(selected);
+      run();
+    }));
+
+    /* Whoever the pointer touches answers */
+    function touch(event) {
+      if (calm.matches) return;
+      const box = crowd.getBoundingClientRect();
+      const x = event.clientX - box.left, y = event.clientY - box.top;
+      const hit = people.find((p) => Math.hypot(x - p.x, y - (height - p.up - p.size * .76)) < p.size * .3);
+      if (hit) { answer(hit); run(); }
+    }
+    crowd.addEventListener("pointermove", (event) => { if (event.pointerType === "mouse") touch(event); });
+    crowd.addEventListener("click", touch);
+
+    function load() {
+      const image = new Image();
+      image.onload = () => {
+        const make = (k, tint) => {
+          const c = document.createElement("canvas");
+          c.width = Math.round(image.naturalWidth * k);
+          c.height = Math.round(image.naturalHeight * k);
+          const g = c.getContext("2d");
+          g.imageSmoothingQuality = "high";
+          g.drawImage(image, 0, 0, c.width, c.height);
+          if (tint) { g.globalCompositeOperation = "source-atop"; g.globalAlpha = .84; g.fillStyle = FOG; g.fillRect(0, 0, c.width, c.height); }
+          return c;
+        };
+        sheets = [1, .5, .25].map((k) => [k, make(k, false), make(k, true)]);
+        draw();
+        if ("IntersectionObserver" in window) {
+          const io = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { io.disconnect(); ask(); } }, { rootMargin: "0px 0px -35% 0px" });
+          io.observe(crowd);
+        }
+      };
+      image.src = "assets/images/reviews/cabecas.webp";
+    }
+
+    crowd.hidden = false;
+    layout();
+    window.addEventListener("resize", layout);
+    if ("IntersectionObserver" in window) {
+      const near = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { near.disconnect(); load(); } }, { rootMargin: "1200px 0px" });
+      near.observe(crowd);
+    } else load();
+  }
+
   /* ---------- Service tabs (WAI-ARIA tabs pattern) ---------- */
   document.querySelectorAll("[data-tabs]").forEach((root) => {
     const tabs = Array.from(root.querySelectorAll('[role="tab"]'));
