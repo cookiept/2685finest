@@ -248,8 +248,8 @@
   /* ---------- Galeria: photos under shaving foam, from assets/data/gallery.js ----------
      One sheet of foam covers all the photos, with a frog drawn by finger over each face. On arrival the razor
      makes one pass along the line of eyes; the rest is for the visitor: move the mouse or swipe a finger to shave,
-     click or tap a photo to have it finished. The foam is a height map lit in WebGL: `mask` holds what was shaved,
-     `draw` the finger lines. It only redraws while something changes. */
+     click or tap a photo to have it finished. The foam is a height map lit in WebGL: `mask` holds what was shaved
+     (red) and the foam squeezed out beside the blade (green); `draw` the finger lines. It only redraws while something changes. */
   const gallery = Array.isArray(window.SITE_GALLERY) ? window.SITE_GALLERY : [];
   const wall = document.querySelector("[data-foam]");
 
@@ -298,20 +298,29 @@
       uniform sampler2D foam, mask, draw;
       uniform vec2 size;      // of the wall, in css px
       uniform float unit;     // 1 on a big wall, smaller on phones: scales everything about the foam
+      uniform vec4 pile;      // foam gathered in front of the blade: where the edge is, and which way it moves
+      uniform vec2 load;      // how much of it, and half the width of the blade
       float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
         return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
-      float shaved(vec2 px){ vec2 e = 3.6 * unit / size, c = px / size;
-        return (texture2D(mask, c).r * 2. + texture2D(mask, c + vec2(e.x, 0)).r + texture2D(mask, c - vec2(e.x, 0)).r + texture2D(mask, c + vec2(0, e.y)).r + texture2D(mask, c - vec2(0, e.y)).r) / 6.; }
+      vec3 cut(vec2 px){ vec2 e = 4.6 * unit / size, c = px / size;
+        return (texture2D(mask, c).rgb * 2. + texture2D(mask, c + e).rgb + texture2D(mask, c - e).rgb + texture2D(mask, c + vec2(e.x, -e.y)).rgb + texture2D(mask, c + vec2(-e.x, e.y)).rgb) / 6.; }
+      float shaved(vec2 px){ return texture2D(mask, px / size).r; }
       vec2 tile(vec2 px){ return px / (unit * vec2(1500., 750.)); }
       // height of the foam in px: its edge, the finger lines and, through the brightness of the photo, its puffs
       float height(vec2 px){
         vec2 q = px / unit;
-        float s = shaved(px), c = 1. - s;
-        float ragged = (noise(q * .07) - .5) * .8 + (noise(q * .23) - .5) * .4;
-        float body = smoothstep(.25, .95, c + ragged * s * c * 3.);
+        vec3 m = cut(px);
+        float c = 1. - m.r, lumps = noise(q * .055), fine = noise(q * .21);
+        float body = smoothstep(.1, 1., c + ((lumps - .5) * 1.3 + (fine - .5) * .25) * m.r * c * 2.);
         vec3 d = texture2D(draw, px / size).rgb;
-        return body * (20. + d.g * 6. - d.r * 15.) + 9. * smoothstep(.08, .5, s) * smoothstep(.92, .5, s);
+        float h = body * (20. + d.g * 6. - d.r * 15. + m.g * (5. + 11. * lumps));
+        if (load.x > 0.) {
+          vec2 o = px - pile.xy;
+          float v = dot(o, pile.zw), u = abs(dot(o, vec2(-pile.w, pile.z))), deep = load.y * (.1 + .2 * load.x) * (.65 + .7 * lumps);
+          h += load.x * (17. + 9. * fine) * smoothstep(1.04, .84, u / load.y + (lumps - .5) * .14) * smoothstep(-.06 * load.y, .02 * load.y, v) * (1. - smoothstep(deep * .45, deep, v));
+        }
+        return h;
       }
       void main(){
         vec2 px = uv * size;
@@ -326,7 +335,9 @@
         col = mix(col, col * vec3(.93, .955, .94), clamp(-light * 1.4, 0., 1.) + groove * .25);   // shade leans to the green of the room
         float a = smoothstep(3., 7.5, h);
         // shadow of the foam on the photo, away from the light
-        float sh = (1. - a) * (.34 * smoothstep(.2, .85, 1. - shaved(px + vec2(-6., -9.) * unit)) + .22 * smoothstep(.1, .8, 1. - shaved(px + vec2(-13., -19.) * unit)));
+        float sh = 0.;
+        for (int i = 1; i < 7; i++) { float k = float(i); sh += (1. - shaved(px + vec2(-2.4, -3.5) * k * unit)) * (1. - k * .11); }
+        sh *= (1. - a) * .125;
         gl_FragColor = vec4(min(col, 1.) * a, a + sh);
       }`;
     const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
@@ -353,10 +364,12 @@
     const sendFoam = texture(2, "foam", gl.REPEAT);   // 2048 x 1024, tiles both ways
     const uSize = gl.getUniformLocation(prog, "size");
     const uUnit = gl.getUniformLocation(prog, "unit");
+    const uPile = gl.getUniformLocation(prog, "pile");
+    const uLoad = gl.getUniformLocation(prog, "load");
 
     const mask = document.createElement("canvas");
     const mctx = mask.getContext("2d");
-    const SCALE = 0.32;            // mask pixels per css px: its softness is the slope of the foam
+    const SCALE = 0.36;            // mask pixels per css px: its softness is the slope of the foam
     const COLS = 10, ROWS = 12;   // cells per photo, to know how much of it is shaved
     let W = 0, H = 0, cols = 4, rows = 1, pw = 0, ph = 0, unit = 1, blade = 100;
     let cells = [];
@@ -368,6 +381,8 @@
       if (!dirty || !W) return;
       dirty = false;
       sendMask(mask);
+      gl.uniform4f(uPile, ...edgeAt(), Math.cos(heading), Math.sin(heading));
+      gl.uniform2f(uLoad, cutting ? gathered : 0, blade * EDGE);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     const refresh = () => { dirty = true; if (!queued) { queued = true; requestAnimationFrame(draw); } };
@@ -474,7 +489,7 @@
     };
     const clearPhoto = (i, amount) => {
       mctx.globalAlpha = amount;
-      mctx.fillStyle = "#fff";
+      mctx.fillStyle = "#f00";
       const x = i % cols, y = Math.floor(i / cols);
       mctx.fillRect(Math.floor(x * pw * SCALE), Math.floor(y * ph * SCALE), Math.ceil(pw * SCALE) + 1, Math.ceil(ph * SCALE) + 1);
       mctx.globalAlpha = 1;
@@ -498,68 +513,131 @@
       step();
     };
 
-    /* One stroke of the blade from a to b */
-    const shave = (a, b) => {
-      mctx.strokeStyle = "#fff";
-      mctx.lineCap = "round";
-      [[1, .3], [.95, .5], [.9, 1]].forEach(([w, alpha]) => {
-        mctx.globalAlpha = alpha;
-        mctx.lineWidth = blade * w * SCALE;
-        mctx.beginPath();
-        mctx.moveTo(a[0] * SCALE, a[1] * SCALE);
-        mctx.lineTo(b[0] * SCALE + .01, b[1] * SCALE);
-        mctx.stroke();
-      });
-      mctx.globalAlpha = 1;
-      const len = Math.hypot(b[0] - a[0], b[1] - a[1]), steps = Math.max(1, Math.ceil(len / (blade * .3))), r = blade * .45;
-      for (let k = 0; k <= steps; k++) {
-        const x = a[0] + (b[0] - a[0]) * k / steps, y = a[1] + (b[1] - a[1]) * k / steps;
-        gallery.forEach((_, i) => {
-          if (done[i]) return;
-          const px = (i % cols) * pw, py = Math.floor(i / cols) * ph, cw = pw / COLS, ch = ph / ROWS;
-          if (x < px - r || x > px + pw + r || y < py - r || y > py + ph + r) return;
-          for (let cy = Math.max(0, Math.floor((y - r - py) / ch)); cy <= Math.min(ROWS - 1, Math.floor((y + r - py) / ch)); cy++)
-            for (let cx = Math.max(0, Math.floor((x - r - px) / cw)); cx <= Math.min(COLS - 1, Math.floor((x + r - px) / cw)); cx++)
-              if (Math.hypot(px + (cx + .5) * cw - x, py + (cy + .5) * ch - y) < r) cells[i][cy * COLS + cx] = 1;
-          if (cells[i].reduce((s, v) => s + v, 0) > COLS * ROWS * .72) melt(i);
-        });
+    /* The blade is a straight edge, so it leaves a straight track: as wide as the head, square where it was set down
+       and where it was lifted. The head turns to follow the hand like something towed (`tail`). It has teeth on both
+       sides, so going back over the same place does not turn it round. */
+    const EDGE = .485;             // half the cutting edge, in blades
+    let angle = 0;                 // of the handle: 0 points down
+    let heading = 0;               // which way the edge is moving
+    let gathered = 0;                  // foam gathered in front of it, 0 to 1
+    let cutting = false;             // on the foam and moving
+    let tail = null, head = null, travelled = 0;
+    let finishing = -1;            // the photo being shaved to the end by itself
+    const edgeAt = () => (head ? [head[0] + Math.cos(heading) * blade * .13, head[1] + Math.sin(heading) * blade * .13] : [0, 0]);
+    const ends = () => {           // the two corners of the edge that is cutting
+      const [x, y] = edgeAt(), ux = Math.cos(angle) * blade * EDGE, uy = Math.sin(angle) * blade * EDGE;
+      return [[x - ux, y - uy], [x + ux, y + uy]];
+    };
+    const lift = () => {
+      if (cutting && gathered > .2) {    // what it was pushing stays behind as a ridge
+        const [a, b] = ends(), fx = Math.cos(heading) * blade * .05, fy = Math.sin(heading) * blade * .05;
+        ridge([a[0] + fx, a[1] + fy], [b[0] + fx, b[1] + fy], .11, .8);
       }
+      cutting = false;
+      tail = head = null;
+      gathered = 0;
       refresh();
     };
+    const ridge = (a, b, width, amount) => {
+      mctx.globalCompositeOperation = "lighten";   // the pieces of a line overlap without adding up into beads
+      mctx.lineCap = "round";
+      [[1, .4], [.55, 1]].forEach(([w, high]) => {
+        mctx.strokeStyle = `rgb(0, ${Math.round(255 * high * amount)}, 0)`;
+        mctx.lineWidth = blade * width * w * SCALE;
+        mctx.beginPath();
+        mctx.moveTo(a[0] * SCALE, a[1] * SCALE);
+        mctx.lineTo(b[0] * SCALE, b[1] * SCALE);
+        mctx.stroke();
+      });
+      mctx.globalCompositeOperation = "source-over";
+    };
 
-    /* The razor is pulled by its handle, so the handle points where it is going */
-    let angle = 0, turned = false;
-    const showRazor = (p, dx, dy, quick) => {
-      if (Math.hypot(dx, dy) > 1.5) {
-        const want = Math.atan2(-dx, dy);
-        let d = want - angle;
-        d = Math.atan2(Math.sin(d), Math.cos(d));
-        angle += d * (quick || !turned ? 1 : Math.min(1, Math.hypot(dx, dy) / 60));
-        turned = true;
+    const sweep = (from, to, len) => {
+      // reach back a little, or the slices would show as lines across the track
+      const bx = -Math.cos(heading) * 2.5 / SCALE, by = -Math.sin(heading) * 2.5 / SCALE;
+      const back = from.map(([x, y]) => [x + bx, y + by]);
+      mctx.fillStyle = "#f00";
+      mctx.beginPath();
+      [back[0], back[1], to[1], to[0]].forEach(([x, y], k) => mctx[k ? "lineTo" : "moveTo"](x * SCALE, y * SCALE));
+      mctx.fill();
+      // squeezed out past both corners
+      const wide = blade * .035, ux = Math.cos(angle) * wide, uy = Math.sin(angle) * wide;
+      const much = .55 + .45 * Math.sin(travelled / blade * 5);
+      ridge([from[0][0] - ux, from[0][1] - uy], [to[0][0] - ux, to[0][1] - uy], .07, much);
+      ridge([from[1][0] + ux, from[1][1] + uy], [to[1][0] + ux, to[1][1] + uy], .07, much);
+    };
+    const count = (len) => {       // note which cells of which photo are shaved
+      const [x, y] = edgeAt(), ux = Math.cos(angle), uy = Math.sin(angle), r = blade * .6;
+      gallery.forEach((_, i) => {
+        if (done[i]) return;
+        const px = (i % cols) * pw, py = Math.floor(i / cols) * ph, cw = pw / COLS, ch = ph / ROWS;
+        if (x < px - r || x > px + pw + r || y < py - r || y > py + ph + r) return;
+        let fresh = false;
+        for (let cy = Math.max(0, Math.floor((y - r - py) / ch)); cy <= Math.min(ROWS - 1, Math.floor((y + r - py) / ch)); cy++)
+          for (let cx = Math.max(0, Math.floor((x - r - px) / cw)); cx <= Math.min(COLS - 1, Math.floor((x + r - px) / cw)); cx++) {
+            const ox = px + (cx + .5) * cw - x, oy = py + (cy + .5) * ch - y;
+            if (Math.abs(ox * ux + oy * uy) < blade * EDGE && Math.abs(oy * ux - ox * uy) < len + ch * .3 && !cells[i][cy * COLS + cx]) { cells[i][cy * COLS + cx] = 1; fresh = true; }
+          }
+        if (fresh && cells[i].reduce((sum, v) => sum + v, 0) > COLS * ROWS * .74 && i !== finishing) melt(i);
+      });
+    };
+
+    /* Bring the razor to p, shaving on the way */
+    const pull = (p) => {
+      if (!tail) { tail = p.slice(); head = p.slice(); return; }
+      const start = head.slice(), far = Math.hypot(p[0] - start[0], p[1] - start[1]);
+      if (!cutting && far < 5) return;       // too little to know which way it goes
+      const steps = Math.min(60, Math.max(1, Math.ceil(far / (blade * .1)))), len = far / steps;
+      for (let k = 1; k <= steps; k++) {
+        const next = [start[0] + (p[0] - start[0]) * k / steps, start[1] + (p[1] - start[1]) * k / steps];
+        const before = cutting ? ends() : null, was = heading;
+        const tx = next[0] - tail[0], ty = next[1] - tail[1], gap = Math.hypot(tx, ty), rope = blade * .42;
+        if (!cutting) {
+          // sideways the handle goes first; up and down it stays below, where the hand is
+          angle = Math.atan2(-tx, ty);
+          if (Math.abs(ty) > Math.abs(tx) && ty < 0) angle += Math.PI;
+        } else if (gap > rope * .3) {
+          let d = Math.atan2(-tx, ty) - angle;
+          d -= Math.PI * Math.round(d / Math.PI);        // the nearer of its two sides
+          angle += d * Math.min(1, gap / rope) * Math.min(1, len / (blade * .1)) * .5;
+        }
+        if (gap > rope) tail = [next[0] - tx / gap * rope, next[1] - ty / gap * rope];
+        // the side that cuts is the one it is moving towards
+        const ax = -Math.sin(angle), ay = Math.cos(angle), side = (next[0] - head[0]) * ax + (next[1] - head[1]) * ay;
+        const lead = Math.abs(side) < len * .25 && cutting ? Math.sign(Math.cos(was) * ax + Math.sin(was) * ay) || 1 : (side < 0 ? -1 : 1);
+        heading = Math.atan2(ay * lead, ax * lead);
+        const from = before || ends();
+        head = next;
+        cutting = true;
+        travelled += len;
+        gathered = Math.cos(heading - was) < 0 ? .15 : Math.min(1, gathered + len / (blade * 2.2));
+        sweep(from, ends(), len);
+        count(len);
       }
       const w = blade * 1.1;
       razor.style.transform = `translate(${p[0] - w / 2}px, ${p[1] - w * 2.25 * .118}px) rotate(${angle}rad)`;
       razor.classList.add("is-on");
+      refresh();
     };
-    const hideRazor = () => { razor.classList.remove("is-on"); turned = false; };
+    const hideRazor = () => { razor.classList.remove("is-on"); lift(); };
 
     let auto = 0;       // running automatic pass, 0 when the visitor has the razor
     const along = (points, speed, id) => new Promise((ok) => {
       let k = 0, at = points[0].slice(), last = performance.now();
+      lift();
+      pull(at);
       const step = (now) => {
         if (id !== auto) return ok(false);
         pace(now - last);
         let left = Math.min(150, now - last) * speed;
         last = now;
-        const from = at.slice();
         while (left > 0 && k < points.length - 1) {
-          const to = points[k + 1], d = Math.hypot(to[0] - at[0], to[1] - at[1]), go = Math.min(d, left), prev = at.slice();
+          const to = points[k + 1], d = Math.hypot(to[0] - at[0], to[1] - at[1]), go = Math.min(d, left);
           if (d > 0) at = [at[0] + (to[0] - at[0]) * go / d, at[1] + (to[1] - at[1]) * go / d];
-          shave(prev, at);
+          pull(at);
           left -= go || .001;
           if (go >= d) k++;
         }
-        showRazor(at, at[0] - from[0], at[1] - from[1]);
         if (k >= points.length - 1) return ok(true);
         requestAnimationFrame(step);
       };
@@ -573,49 +651,49 @@
         const y = ph * (r + .385), pts = [];
         for (let k = 0; k <= 24; k++) pts.push([-blade + (W + blade * 2) * k / 24, y + Math.sin(k * .9 + r) * ph * .012]);
         if (r % 2) pts.reverse();
-        if (calm.matches) { for (let k = 1; k < pts.length; k++) shave(pts[k - 1], pts[k]); continue; }
-        turned = false;
+        if (calm.matches) { lift(); pts.forEach(pull); razor.classList.remove("is-on"); continue; }
         if (!await along(pts, W / 1500, id)) return;
       }
       hideRazor();
       if (id === auto) auto = 0;
     };
-    /* Finish one photo: down and up in vertical strokes */
+    /* Finish one photo the way a face is shaved: one stroke beside the other, lifting the razor in between */
     const finish = async (i) => {
       if (done[i]) return;
       if (calm.matches) return melt(i);
-      const id = ++auto, x0 = (i % cols) * pw, y0 = Math.floor(i / cols) * ph, n = Math.ceil(pw / (blade * .8)), pts = [];
+      const id = ++auto, x0 = (i % cols) * pw, y0 = Math.floor(i / cols) * ph, half = blade * EDGE, n = Math.ceil(pw / (half * 1.9));
+      finishing = i;
       for (let k = 0; k < n; k++) {
-        const x = x0 + pw * (k + .5) / n, ends = [[x, y0 + blade * .1], [x, y0 + ph - blade * .1]];
-        pts.push(...(k % 2 ? ends.reverse() : ends));
+        const x = x0 + half + (pw - half * 2) * k / (n - 1);
+        if (!await along([[x, y0 - blade * .13], [x, y0 + ph - blade * .13]], ph / 330, id)) { if (finishing === i) finishing = -1; return; }
       }
-      const ok = await along(pts, ph * n / 900, id);
-      if (!ok) return;
+      finishing = -1;
       melt(i);
       hideRazor();
       auto = 0;
     };
 
     const where = (e) => { const r = wall.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    let last = null, down = null;
+    let last = null, down = null, clicked = null;
     wall.addEventListener("pointermove", (e) => {
       const p = where(e);
       if (done.every(Boolean)) return;
       if (e.pointerType !== "mouse" && !down) return;
+      if (auto && clicked && Math.hypot(p[0] - clicked[0], p[1] - clicked[1]) < 30) return;   // a click is never quite still
+      if (auto || !last) lift();
       auto = 0;
-      if (last) {
-        shave(last, p);
-        showRazor(p, p[0] - last[0], p[1] - last[1]);
-      }
+      clicked = null;
+      pull(p);
       last = p;
     });
-    wall.addEventListener("pointerdown", (e) => { down = where(e); if (e.pointerType !== "mouse") last = down; });
-    const lift = (e) => { down = null; if (e.pointerType !== "mouse") { last = null; hideRazor(); } };
-    wall.addEventListener("pointerup", lift);
-    wall.addEventListener("pointercancel", lift);
+    wall.addEventListener("pointerdown", (e) => { down = where(e); if (e.pointerType !== "mouse") { auto = 0; lift(); pull(down); last = down; } });
+    const release = (e) => { down = null; if (e.pointerType !== "mouse") { last = null; if (!auto) hideRazor(); } };
+    wall.addEventListener("pointerup", release);
+    wall.addEventListener("pointercancel", release);
     wall.addEventListener("pointerleave", () => { last = null; down = null; if (!auto) hideRazor(); });
     wall.addEventListener("click", (e) => {
       const p = where(e), i = Math.floor(p[1] / ph) * cols + Math.floor(p[0] / pw);
+      clicked = p;
       if (i < gallery.length) finish(i);
     });
     allBtn.addEventListener("click", async () => {
